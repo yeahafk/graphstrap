@@ -61,6 +61,7 @@
                     <ui:NavigationItem Content="{x:Static resources:Strings.Menu_Mods_Title}" PageType="{x:Type pages:ModsPage}" Icon="WrenchScrewdriver20" Tag="mods" />
                     <ui:NavigationItem x:Name="fastflags" Content="{x:Static resources:Strings.Menu_FastFlags_Title}" PageType="{x:Type pages:FastFlagsPage}" Icon="Flag24" Tag="fastflags" />
                     <ui:NavigationItem x:Name="graphics" Content="Graphics" PageType="{x:Type pages:GraphicsPage}" Icon="Color24" Tag="graphics" />
+                    <ui:NavigationItem x:Name="shaders" Content="Shaders" PageType="{x:Type pages:ShadersPage}" Icon="WeatherSunny24" Tag="shaders" />
                     <ui:NavigationItem x:Name="ai" Content="AI Assistant" PageType="{x:Type pages:AiPage}" Icon="Sparkle24" Tag="ai" />
                     <ui:NavigationItem x:Name="gbs" Content="{x:Static resources:Strings.Common_GlobalSettings}" PageType="{x:Type pages:GlobalSettingsPage}" Icon="Settings20" Tag="gbseditor"/>
 

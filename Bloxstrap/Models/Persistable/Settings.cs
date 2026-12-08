@@ -71,5 +71,8 @@ namespace Bloxstrap.Models.Persistable
 
         // AI assistant preferences
         public string AiLanguage { get; set; } = "English";
+
+        // Shaders preset
+        public bool ShadersEnabled { get; set; } = false;
     }
 }
