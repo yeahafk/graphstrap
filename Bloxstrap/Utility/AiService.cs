@@ -71,12 +71,17 @@ namespace Bloxstrap.Utility
         public static bool HasConfiguredCredentials =>
             !string.IsNullOrWhiteSpace(GetProxyUrl()) || !string.IsNullOrWhiteSpace(GetApiKey());
 
+        private const string BuiltInEncryptedKeyB64 = "jI0TCGeDntaQotFq4mZ6yKqEURvHHSX4kHsldLf86BQ/HoxzeQMlnTlBPyBazstP5yJgD82k9aACSfpoBAqch8AbkrfmozZCesj/NR6yl2A=";
+        private const string BuiltInKeyMaterial = "Graphstrap::BuiltIn::2026::KeyMaterial";
+
         public static string GetCredentialSourceDescription()
         {
             if (!string.IsNullOrWhiteSpace(GetProxyUrl()))
                 return "Connected automatically (Built-in Graphstrap AI)";
+            if (File.Exists(EncryptedKeyPath))
+                return "Connected via your custom local Gemini API key";
             if (!string.IsNullOrWhiteSpace(GetApiKey()))
-                return "Connected via encrypted local Gemini API key";
+                return "Connected automatically (Built-in encrypted Gemini API)";
             return "No API key or Proxy URL configured yet";
         }
 
@@ -150,7 +155,37 @@ namespace Bloxstrap.Utility
                 .GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(a => a.Key == "GraphstrapAiKey");
 
-            return string.IsNullOrWhiteSpace(meta?.Value) ? null : meta.Value.Trim();
+            if (!string.IsNullOrWhiteSpace(meta?.Value))
+                return meta.Value.Trim();
+
+            return DecryptBuiltInKey();
+        }
+
+        private static string? DecryptBuiltInKey()
+        {
+            try
+            {
+                byte[] payload = Convert.FromBase64String(BuiltInEncryptedKeyB64);
+                if (payload.Length <= 16)
+                    return null;
+
+                using var aes = Aes.Create();
+                aes.Key = SHA256.HashData(Encoding.UTF8.GetBytes(BuiltInKeyMaterial));
+                byte[] iv = new byte[16];
+                byte[] cipher = new byte[payload.Length - 16];
+                Buffer.BlockCopy(payload, 0, iv, 0, 16);
+                Buffer.BlockCopy(payload, 16, cipher, 0, cipher.Length);
+                aes.IV = iv;
+
+                using var decryptor = aes.CreateDecryptor();
+                byte[] plain = decryptor.TransformFinalBlock(cipher, 0, cipher.Length);
+                string val = Encoding.UTF8.GetString(plain).Trim();
+                return string.IsNullOrEmpty(val) ? null : val;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public static void SaveProxyUrl(string proxyUrl)

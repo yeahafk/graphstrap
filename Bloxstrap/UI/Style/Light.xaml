@@ -2,6 +2,9 @@
     <SolidColorBrush x:Key="NewTextEditorBackground" Color="White" />
     <SolidColorBrush x:Key="NewTextEditorForeground" Color="Black" />
     <SolidColorBrush x:Key="NewTextEditorLink" Color="Blue" />
+    <SolidColorBrush x:Key="AiResponseCardBackground" Color="#F5EEFF" />
+    <SolidColorBrush x:Key="AiResponseCardBorder" Color="#C084FC" />
+    <SolidColorBrush x:Key="AiResponseCardTitle" Color="#7E22CE" />
 
     <Style x:Key="SquareProgressBarStyle" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
         <Setter Property="Template">

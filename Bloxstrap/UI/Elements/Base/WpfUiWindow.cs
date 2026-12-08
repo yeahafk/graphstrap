@@ -38,14 +38,16 @@ namespace Bloxstrap.UI.Elements.Base
             var themeType = finalTheme == Enums.Theme.Dark ? ThemeType.Dark : ThemeType.Light;
 
             _themeService.SetTheme(themeType);
-            Accent.Apply(Color.FromRgb(0x93, 0x33, 0xEA), themeType);
+            Accent.Apply(
+                finalTheme == Enums.Theme.Dark ? Color.FromRgb(0x93, 0x33, 0xEA) : Color.FromRgb(0x7E, 0x22, 0xCE),
+                themeType);
 
             // there doesn't seem to be a way to query the name for merged dictionaries
             var dict = new ResourceDictionary { Source = new Uri($"pack://application:,,,/UI/Style/{Enum.GetName(finalTheme)}.xaml") };
 
             this.Resources["MainWindowBackgroundBrush"] = finalTheme == Enums.Theme.Dark
-                ? new SolidColorBrush(Color.FromArgb(230, 18, 9, 30))
-                : new SolidColorBrush(Color.FromArgb(230, 243, 232, 255));
+                ? new SolidColorBrush(Color.FromArgb(240, 18, 9, 30))
+                : new SolidColorBrush(Color.FromArgb(245, 250, 245, 255));
 
             //if (App.Settings.Prop.UseAcrylicBackground && useAcrylic)
             //{

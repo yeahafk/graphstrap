@@ -34,7 +34,7 @@
         <TextBlock Margin="0,0,0,4" Text="All changes save automatically. Verified Roblox settings, anti-aliasing, FPS cap, and Windows/GPU tweaks." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Margin="0,0,0,10" FontSize="12" FontWeight="Medium" Text="{Binding ActiveFlagsSummary}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
 
-        <Border Margin="0,0,0,10" Padding="12" CornerRadius="8" Background="#1F192E" BorderBrush="#4C3575" BorderThickness="1">
+        <Border Margin="0,0,0,10" Padding="12" CornerRadius="8" Background="{DynamicResource AiResponseCardBackground}" BorderBrush="{DynamicResource AiResponseCardBorder}" BorderThickness="1">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Visibility" Value="Visible" />
@@ -46,7 +46,7 @@
                 </Style>
             </Border.Style>
             <StackPanel>
-                <TextBlock Text="Status / AI Response" FontSize="12" FontWeight="SemiBold" Foreground="#C084FC" Margin="0,0,0,4" />
+                <TextBlock Text="Status / AI Response" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AiResponseCardTitle}" Margin="0,0,0,4" />
                 <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </StackPanel>
         </Border>
@@ -56,12 +56,12 @@
         <ui:Card Padding="14">
             <WrapPanel Orientation="Horizontal">
                 <ui:Button Content="Ultra Quality" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyUltraQualityCommand}" />
-                <ui:Button Content="Balanced HD" Icon="Desktop24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyBalancedHDCommand}" />
-                <ui:Button Content="Competitive / Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyCompetitiveFPSCommand}" />
-                <ui:Button Content="Potato / Low-End PC" Icon="BatterySaver24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyPotatoLowEndCommand}" />
-                <ui:Button Content="Apply GPU &amp; Windows Tweaks" Icon="Video24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyGpuMaxQualityCommand}" />
-                <ui:Button Content="Reset GPU Tweaks" Icon="ArrowReset24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ResetGpuTweaksCommand}" />
-                <ui:Button Content="Reset All" Icon="ArrowReset24" Appearance="Danger" Margin="0,0,8,8" Command="{Binding ResetAllGraphicsCommand}" />
+                <ui:Button Content="Balanced HD" Icon="Desktop24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyBalancedHDCommand}" />
+                <ui:Button Content="Competitive / Max FPS" Icon="Flash24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyCompetitiveFPSCommand}" />
+                <ui:Button Content="Potato / Low-End PC" Icon="BatterySaver24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyPotatoLowEndCommand}" />
+                <ui:Button Content="Apply GPU &amp; Windows Tweaks" Icon="Video24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyGpuMaxQualityCommand}" />
+                <ui:Button Content="Reset GPU Tweaks" Icon="ArrowReset24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ResetGpuTweaksCommand}" />
+                <ui:Button Content="Reset All" Icon="ArrowReset24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ResetAllGraphicsCommand}" />
             </WrapPanel>
         </ui:Card>
 

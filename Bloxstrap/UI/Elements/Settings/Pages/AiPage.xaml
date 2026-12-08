@@ -31,9 +31,9 @@
         <ui:Card Padding="14">
             <WrapPanel Orientation="Horizontal">
                 <ui:Button Content="Optimize for Max Quality" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMaxQualityCommand}" />
-                <ui:Button Content="Optimize for Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMaxFpsCommand}" />
-                <ui:Button Content="Configure Multifarm" Icon="Apps24" Appearance="Secondary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMultifarmCommand}" />
-                <ui:Button Content="Fix Lag &amp; Conflicts" Icon="Wrench24" Appearance="Secondary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickFixLagCommand}" />
+                <ui:Button Content="Optimize for Max FPS" Icon="Flash24" Appearance="Primary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMaxFpsCommand}" />
+                <ui:Button Content="Configure Multifarm" Icon="Apps24" Appearance="Primary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMultifarmCommand}" />
+                <ui:Button Content="Fix Lag &amp; Conflicts" Icon="Wrench24" Appearance="Primary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickFixLagCommand}" />
             </WrapPanel>
         </ui:Card>
 
