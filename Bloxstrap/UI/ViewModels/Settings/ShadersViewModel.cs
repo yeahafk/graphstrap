@@ -79,6 +79,27 @@ namespace Bloxstrap.UI.ViewModels.Settings
             return "Can Run (Medium FPS): Dedicated/mid-range GPU detected. Expect 45-60 FPS at 1080p with UniShaders; disable ADOF or SSDO in the Home menu for higher FPS.";
         }
 
+        public IReadOnlyList<string> AvailablePresets { get; } = new[]
+        {
+            "UniShaders",
+            "InnerBloom"
+        };
+
+        public string SelectedPreset
+        {
+            get => string.IsNullOrWhiteSpace(App.Settings.Prop.ShaderPreset) ? "UniShaders" : App.Settings.Prop.ShaderPreset;
+            set
+            {
+                if (App.Settings.Prop.ShaderPreset == value)
+                    return;
+
+                App.Settings.Prop.ShaderPreset = value;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(SelectedPreset));
+                StatusMessage = ShaderManager.ApplySelectedPreset();
+            }
+        }
+
         public bool ShadersEnabled
         {
             get => App.Settings.Prop.ShadersEnabled;

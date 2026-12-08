@@ -72,7 +72,8 @@ namespace Bloxstrap.Models.Persistable
         // AI assistant preferences
         public string AiLanguage { get; set; } = "English";
 
-        // Shaders preset
+        // Shaders preset (Beta)
         public bool ShadersEnabled { get; set; } = false;
+        public string ShaderPreset { get; set; } = "UniShaders";
     }
 }

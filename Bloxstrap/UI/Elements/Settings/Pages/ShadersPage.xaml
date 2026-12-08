@@ -9,21 +9,25 @@
       mc:Ignorable="d"
       d:DataContext="{d:DesignInstance viewmodels:ShadersViewModel, IsDesignTimeCreatable=True}"
       d:DesignHeight="450" d:DesignWidth="800"
-      Title="Shaders"
+      Title="Shaders (Beta)"
       Scrollable="True">
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Margin="0,0,0,10" Text="Automatically installs Unishade + all ReShade .fx shaders on first switch On, and applies UniShaders.ini to Roblox." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Margin="0,0,0,10" Text="BETA: Automatically installs Unishade v0.7.0 + ReShade .fx shaders on first switch On, and overlays Roblox in Windowed or Borderless mode." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <Border Margin="0,0,0,12" Padding="12" CornerRadius="8" Background="{DynamicResource AiResponseCardBackground}" BorderBrush="{DynamicResource AiResponseCardBorder}" BorderThickness="1">
             <StackPanel>
-                <TextBlock Text="PC Shader Compatibility" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AiResponseCardTitle}" Margin="0,0,0,4" />
+                <TextBlock Text="PC Shader Compatibility (Beta)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AiResponseCardTitle}" Margin="0,0,0,4" />
                 <TextBlock Text="{Binding CompatibilityVerdict}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <TextBlock Text="{Binding HardwareSummary}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,4,0,0" />
             </StackPanel>
         </Border>
 
-        <controls:OptionControl Header="UniShaders" Description="Turns the included UniShaders.ini ReShade preset On or Off (automatically downloads everything needed).">
+        <controls:OptionControl Header="Shaders (Beta)" Description="Turns ReShade shaders On or Off (automatically downloads everything needed).">
             <ui:ToggleSwitch IsChecked="{Binding ShadersEnabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Margin="0,8,0,0" Header="Shader Preset" Description="Choose between UniShaders.ini and innerbloom.ini.">
+            <ComboBox Width="200" ItemsSource="{Binding AvailablePresets, Mode=OneTime}" SelectedItem="{Binding SelectedPreset, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" />
         </controls:OptionControl>
 
         <Border Margin="0,12,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource AiResponseCardBackground}" BorderBrush="{DynamicResource AiResponseCardBorder}" BorderThickness="1">

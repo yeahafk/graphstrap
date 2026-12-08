@@ -6,8 +6,14 @@ namespace Bloxstrap.Utility
 {
     public static class ShaderManager
     {
-        private const string PresetFileName = "UniShaders.ini";
-        private const string EmbeddedResourceName = "Bloxstrap.Resources.UniShaders.ini";
+        private static (string FileName, string ResourceName) GetActivePresetInfo()
+        {
+            string preset = App.Settings.Prop.ShaderPreset;
+            if (string.Equals(preset, "InnerBloom", StringComparison.OrdinalIgnoreCase))
+                return ("innerbloom.ini", "Bloxstrap.Resources.innerbloom.ini");
+
+            return ("UniShaders.ini", "Bloxstrap.Resources.UniShaders.ini");
+        }
         private const string UnishadeExeUrl = "https://github.com/OMouta/Unishade/releases/download/v0.7.0-beta.4/Unishade.exe";
         private const string EffectPackagesUrl = "https://raw.githubusercontent.com/crosire/reshade-shaders/list/EffectPackages.ini";
 
@@ -70,7 +76,8 @@ namespace Bloxstrap.Utility
                     ? Directory.GetFiles(EffectsShadersDir, "*.fx", SearchOption.AllDirectories).Length
                     : 0;
 
-                return $"Shaders turned ON! {fxCount} ReShade .fx shaders installed and Unishade is running with UniShaders.ini (press Home in Roblox to open the menu).";
+                (string presetFileName, _) = GetActivePresetInfo();
+                return $"Shaders turned ON! {fxCount} ReShade .fx shaders installed and Unishade is running with {presetFileName} (press Home in Roblox to open the menu).";
             }
             catch (Exception ex)
             {
@@ -273,35 +280,51 @@ namespace Bloxstrap.Utility
             File.WriteAllText(gamesIniPath, content);
         }
 
+        public static string ApplySelectedPreset()
+        {
+            if (!IsUnishadeInstalled)
+                return $"Preset set to {App.Settings.Prop.ShaderPreset}. Turn Shaders On to install and apply it.";
+
+            WritePresetAndConfig();
+            (string presetFileName, _) = GetActivePresetInfo();
+            return App.Settings.Prop.ShadersEnabled
+                ? $"Switched active shader preset to {presetFileName} (restart Unishade or select it in the Home menu if Roblox is already open)."
+                : $"Preset set to {presetFileName}. Turn Shaders On to activate.";
+        }
+
         private static void WritePresetAndConfig()
         {
+            (string presetFileName, string resourceName) = GetActivePresetInfo();
+
             string presetsDir = Path.Combine(UnishadeDir, "presets");
             string robloxPresetsDir = Path.Combine(presetsDir, "Roblox");
             Directory.CreateDirectory(presetsDir);
             Directory.CreateDirectory(robloxPresetsDir);
 
-            string mainPresetPath = Path.Combine(presetsDir, PresetFileName);
-            string robloxPresetPath = Path.Combine(robloxPresetsDir, PresetFileName);
-
-            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(EmbeddedResourceName))
-            {
-                if (stream is not null)
-                {
-                    using var fs1 = new FileStream(mainPresetPath, FileMode.Create, FileAccess.Write, FileShare.Read);
-                    stream.CopyTo(fs1);
-                    stream.Position = 0;
-                    using var fs2 = new FileStream(robloxPresetPath, FileMode.Create, FileAccess.Write, FileShare.Read);
-                    stream.CopyTo(fs2);
-                }
-            }
+            // Extract both presets so users can also switch between them in-game via Home
+            ExtractPresetTo(presetsDir, robloxPresetsDir, "UniShaders.ini", "Bloxstrap.Resources.UniShaders.ini");
+            ExtractPresetTo(presetsDir, robloxPresetsDir, "innerbloom.ini", "Bloxstrap.Resources.innerbloom.ini");
 
             string iniPath = Path.Combine(UnishadeDir, "Unishade.ini");
             var lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : new List<string>();
-            SetIniKey(lines, "GENERAL", "PresetPath", $"presets/{PresetFileName}");
+            SetIniKey(lines, "GENERAL", "PresetPath", $"presets/{presetFileName}");
             SetIniKey(lines, "GENERAL", "EffectSearchPaths", @"reshade-shaders\Shaders\**");
             SetIniKey(lines, "GENERAL", "TextureSearchPaths", @"reshade-shaders\Textures\**");
-            SetIniKey(lines, "GAMEPRESETS", "Roblox", $"presets/Roblox/{PresetFileName}");
+            SetIniKey(lines, "GAMEPRESETS", "Roblox", $"presets/Roblox/{presetFileName}");
             File.WriteAllLines(iniPath, lines);
+        }
+
+        private static void ExtractPresetTo(string presetsDir, string robloxPresetsDir, string fileName, string resourceName)
+        {
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
+            if (stream is null)
+                return;
+
+            using var fs1 = new FileStream(Path.Combine(presetsDir, fileName), FileMode.Create, FileAccess.Write, FileShare.Read);
+            stream.CopyTo(fs1);
+            stream.Position = 0;
+            using var fs2 = new FileStream(Path.Combine(robloxPresetsDir, fileName), FileMode.Create, FileAccess.Write, FileShare.Read);
+            stream.CopyTo(fs2);
         }
 
         private static void SetIniKey(List<string> lines, string section, string key, string value)
