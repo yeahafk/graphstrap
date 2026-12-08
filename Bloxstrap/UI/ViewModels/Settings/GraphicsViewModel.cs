@@ -15,7 +15,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public string[] ConflictsWith { get; init; } = Array.Empty<string>();
         public Func<bool>? CustomGetter { get; init; }
         public Action<bool>? CustomSetter { get; init; }
-        public Action? OnToggled { get; init; }
+        public Action<string>? OnToggled { get; init; }
 
         public bool IsEnabled
         {
@@ -37,6 +37,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 }
                 else if (value)
                 {
+                    App.Settings.Prop.UseFastFlagManager = true;
+
                     foreach (var conflictKey in ConflictsWith)
                         App.FastFlags.SetValue(conflictKey, null);
 
@@ -50,13 +52,38 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 }
 
                 OnPropertyChanged(nameof(IsEnabled));
-                OnToggled?.Invoke();
+                OnToggled?.Invoke($"{Title} {(value ? "enabled" : "disabled")} and saved.");
             }
         }
     }
 
     public class GraphicsViewModel : NotifyPropertyChangedViewModel
     {
+        // Legacy / blocked flags confirmed denied by Roblox client allowlist (0.749+)
+        public static readonly string[] DeniedLegacyFlags =
+        {
+            "DFIntDebugDynamicRenderKiloPixels",
+            "DFIntCSGLevelOfDetailSwitchingDistanceStatic",
+            "DFIntTaskSchedulerTargetFps",
+            "FFlagDisablePostFx",
+            "FFlagDebugForceFutureIsBrightPhase3",
+            "FFlagDebugForceFutureIsBrightPhase2",
+            "FFlagDebugRenderForceTechnologyVoxel",
+            "DFIntRenderShadowMapResolution",
+            "FIntRenderShadowIntensity",
+            "FFlagMaterialServiceUse2022Materials",
+            "FIntDebugTextureManagerSkipMips",
+            "FFlagDebugDisableFog",
+            "FFlagDebugDisableParticleEmitters",
+            "DFIntDebugMaxParticleCount",
+            "FFlagDebugGraphicsDisableDirect3D11",
+            "FFlagGraphicsEnableD3D11v4",
+            "FFlagDebugGraphicsDisableDirect3D11FlipModel",
+            "FFlagDebugDisplayFPS"
+        };
+
+        private bool _suppressAutoSave = false;
+
         private string _statusMessage = "";
         public string StatusMessage
         {
@@ -104,8 +131,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
         }
 
-        // Verified allowlisted FastFlag dropdowns
-        public IReadOnlyDictionary<string, string?> AntiAliasingModes { get; } = new Dictionary<string, string?>
+        private static readonly IReadOnlyDictionary<string, string?> AntiAliasingMap = new Dictionary<string, string?>
         {
             { "Automatic (Default)", null },
             { "1x (Minimal)", "1" },
@@ -114,25 +140,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
             { "8x MSAA (Ultra Sharp)", "8" }
         };
 
+        public IReadOnlyList<string> AntiAliasingOptions { get; } = AntiAliasingMap.Keys.ToList();
+
         public string SelectedAntiAliasing
         {
             get
             {
                 string? val = App.FastFlags.GetValue("FIntDebugForceMSAASamples");
-                return AntiAliasingModes.FirstOrDefault(x => x.Value == val).Key ?? "Automatic (Default)";
+                return AntiAliasingMap.FirstOrDefault(x => x.Value == val).Key ?? "Automatic (Default)";
             }
             set
             {
-                if (AntiAliasingModes.TryGetValue(value, out string? val))
-                {
-                    App.FastFlags.SetValue("FIntDebugForceMSAASamples", val);
-                    OnPropertyChanged(nameof(SelectedAntiAliasing));
-                    OnPropertyChanged(nameof(ActiveFlagsSummary));
-                }
+                if (value is null || !AntiAliasingMap.TryGetValue(value, out string? val))
+                    return;
+
+                if (val is not null)
+                    App.Settings.Prop.UseFastFlagManager = true;
+
+                App.FastFlags.SetValue("FIntDebugForceMSAASamples", val);
+                OnPropertyChanged(nameof(SelectedAntiAliasing));
+                SaveAndNotify($"Anti-Aliasing set to {value}.");
             }
         }
 
-        public IReadOnlyDictionary<string, string?> TextureQualityModes { get; } = new Dictionary<string, string?>
+        private static readonly IReadOnlyDictionary<string, string?> TextureQualityMap = new Dictionary<string, string?>
         {
             { "Automatic", null },
             { "Low (Best FPS)", "0" },
@@ -140,6 +171,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
             { "High", "2" },
             { "Ultra (Sharpest)", "3" }
         };
+
+        public IReadOnlyList<string> TextureQualityOptions { get; } = TextureQualityMap.Keys.ToList();
 
         public string SelectedTextureQuality
         {
@@ -149,57 +182,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
                     return "Automatic";
 
                 string? val = App.FastFlags.GetValue("DFIntTextureQualityOverride");
-                return TextureQualityModes.FirstOrDefault(x => x.Value == val).Key ?? "Automatic";
+                return TextureQualityMap.FirstOrDefault(x => x.Value == val).Key ?? "Automatic";
             }
             set
             {
-                if (TextureQualityModes.TryGetValue(value, out string? val))
+                if (value is null || !TextureQualityMap.TryGetValue(value, out string? val))
+                    return;
+
+                if (val is null)
                 {
-                    if (val is null)
-                    {
-                        App.FastFlags.SetValue("DFFlagTextureQualityOverrideEnabled", null);
-                        App.FastFlags.SetValue("DFIntTextureQualityOverride", null);
-                    }
-                    else
-                    {
-                        App.FastFlags.SetValue("DFFlagTextureQualityOverrideEnabled", "True");
-                        App.FastFlags.SetValue("DFIntTextureQualityOverride", val);
-                    }
-                    OnPropertyChanged(nameof(SelectedTextureQuality));
-                    OnPropertyChanged(nameof(ActiveFlagsSummary));
+                    App.FastFlags.SetValue("DFFlagTextureQualityOverrideEnabled", null);
+                    App.FastFlags.SetValue("DFIntTextureQualityOverride", null);
                 }
+                else
+                {
+                    App.Settings.Prop.UseFastFlagManager = true;
+                    App.FastFlags.SetValue("DFFlagTextureQualityOverrideEnabled", "True");
+                    App.FastFlags.SetValue("DFIntTextureQualityOverride", val);
+                }
+                OnPropertyChanged(nameof(SelectedTextureQuality));
+                SaveAndNotify($"Texture Quality set to {value}.");
             }
         }
 
-        public IReadOnlyDictionary<string, string?> RenderResolutionModes { get; } = new Dictionary<string, string?>
-        {
-            { "Automatic (Native)", null },
-            { "Potato (256 KP)", "256" },
-            { "720p Scale (518 KP)", "518" },
-            { "1080p Scale (1036 KP)", "1036" },
-            { "1440p Scale (3686 KP)", "3686" },
-            { "4K Scale (8294 KP)", "8294" }
-        };
-
-        public string SelectedRenderResolution
-        {
-            get
-            {
-                string? val = App.FastFlags.GetValue("DFIntDebugDynamicRenderKiloPixels");
-                return RenderResolutionModes.FirstOrDefault(x => x.Value == val).Key ?? "Automatic (Native)";
-            }
-            set
-            {
-                if (RenderResolutionModes.TryGetValue(value, out string? val))
-                {
-                    App.FastFlags.SetValue("DFIntDebugDynamicRenderKiloPixels", val);
-                    OnPropertyChanged(nameof(SelectedRenderResolution));
-                    OnPropertyChanged(nameof(ActiveFlagsSummary));
-                }
-            }
-        }
-
-        public IReadOnlyList<string> MeshDetailModes { get; } = new[]
+        public IReadOnlyList<string> MeshDetailOptions { get; } = new[]
         {
             "Automatic",
             "Low (Best FPS)",
@@ -211,19 +217,21 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             get
             {
-                return App.FastFlags.GetValue("DFIntCSGLevelOfDetailSwitchingDistanceStatic") switch
+                return App.FastFlags.GetValue("DFIntCSGLevelOfDetailSwitchingDistance") switch
                 {
                     "0" => "Low (Best FPS)",
-                    "2" => "Balanced",
-                    "3" => "Maximum (No Pop-In)",
+                    "500" => "Balanced",
+                    "1000" => "Maximum (No Pop-In)",
                     _ => "Automatic"
                 };
             }
             set
             {
+                if (value is null)
+                    return;
+
                 if (value == "Automatic")
                 {
-                    App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceStatic", null);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistance", null);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceL12", null);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceL23", null);
@@ -231,24 +239,24 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 }
                 else
                 {
-                    (string stat, string dist) = value switch
+                    App.Settings.Prop.UseFastFlagManager = true;
+                    string dist = value switch
                     {
-                        "Low (Best FPS)" => ("0", "0"),
-                        "Balanced" => ("2", "500"),
-                        _ => ("3", "1000")
+                        "Low (Best FPS)" => "0",
+                        "Balanced" => "500",
+                        _ => "1000"
                     };
-                    App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceStatic", stat);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistance", dist);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceL12", dist);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceL23", dist);
                     App.FastFlags.SetValue("DFIntCSGLevelOfDetailSwitchingDistanceL34", dist);
                 }
                 OnPropertyChanged(nameof(SelectedMeshDetail));
-                OnPropertyChanged(nameof(ActiveFlagsSummary));
+                SaveAndNotify($"3D Model Detail set to {value}.");
             }
         }
 
-        public IReadOnlyList<string> GrassDistanceModes { get; } = new[]
+        public IReadOnlyList<string> GrassDistanceOptions { get; } = new[]
         {
             "Automatic",
             "Hidden (Best FPS)",
@@ -260,8 +268,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             get
             {
-                string? max = App.FastFlags.GetValue("FIntFRMMaxGrassDistance");
-                return max switch
+                return App.FastFlags.GetValue("FIntFRMMaxGrassDistance") switch
                 {
                     "0" => "Hidden (Best FPS)",
                     "100" => "Short (100)",
@@ -271,6 +278,9 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
             set
             {
+                if (value is null)
+                    return;
+
                 if (value == "Automatic")
                 {
                     App.FastFlags.SetValue("FIntFRMMinGrassDistance", null);
@@ -278,6 +288,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 }
                 else
                 {
+                    App.Settings.Prop.UseFastFlagManager = true;
                     (string min, string max) = value switch
                     {
                         "Hidden (Best FPS)" => ("0", "0"),
@@ -288,11 +299,11 @@ namespace Bloxstrap.UI.ViewModels.Settings
                     App.FastFlags.SetValue("FIntFRMMaxGrassDistance", max);
                 }
                 OnPropertyChanged(nameof(SelectedGrassDistance));
-                OnPropertyChanged(nameof(ActiveFlagsSummary));
+                SaveAndNotify($"Terrain Grass set to {value}.");
             }
         }
 
-        public IReadOnlyList<string> GraphicsApiModes { get; } = new[]
+        public IReadOnlyList<string> GraphicsApiOptions { get; } = new[]
         {
             "Automatic",
             "Direct3D 11",
@@ -314,11 +325,16 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
             set
             {
+                if (value is null)
+                    return;
+
+                if (value != "Automatic")
+                    App.Settings.Prop.UseFastFlagManager = true;
+
                 App.FastFlags.SetValue("FFlagDebugGraphicsPreferD3D11", value == "Direct3D 11" ? "True" : null);
                 App.FastFlags.SetValue("FFlagDebugGraphicsPreferVulkan", value == "Vulkan" ? "True" : null);
                 App.FastFlags.SetValue("FFlagDebugGraphicsPreferOpenGL", value == "OpenGL" ? "True" : null);
 
-                // Sync GlobalBasicSettings GraphicsMode token too
                 string gbsMode = value switch
                 {
                     "Direct3D 11" => "2",
@@ -332,31 +348,33 @@ namespace Bloxstrap.UI.ViewModels.Settings
                     App.Settings.Prop.FakeBorderlessFullscreen = false;
 
                 OnPropertyChanged(nameof(SelectedGraphicsApi));
-                RefreshAll();
+                SaveAndNotify($"Graphics API set to {value}.");
             }
         }
 
-        // Verified GlobalBasicSettings_13.xml engine controls
-        public IReadOnlyDictionary<string, string> OptimizationModes { get; } = new Dictionary<string, string>
+        private static readonly IReadOnlyDictionary<string, string> OptimizationMap = new Dictionary<string, string>
         {
             { "Quality", "1" },
             { "Efficiency (Performance)", "2" }
         };
+
+        public IReadOnlyList<string> OptimizationOptions { get; } = OptimizationMap.Keys.ToList();
 
         public string SelectedOptimizationMode
         {
             get
             {
                 string? val = App.GlobalSettings.GetUserSetting("token", "GraphicsOptimizationMode");
-                return OptimizationModes.FirstOrDefault(x => x.Value == val).Key ?? "Quality";
+                return OptimizationMap.FirstOrDefault(x => x.Value == val).Key ?? "Quality";
             }
             set
             {
-                if (OptimizationModes.TryGetValue(value, out string? code))
-                {
-                    App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", code);
-                    OnPropertyChanged(nameof(SelectedOptimizationMode));
-                }
+                if (value is null || !OptimizationMap.TryGetValue(value, out string? code))
+                    return;
+
+                App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", code);
+                OnPropertyChanged(nameof(SelectedOptimizationMode));
+                SaveAndNotify($"Optimization mode set to {value}.");
             }
         }
 
@@ -376,7 +394,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", clamped);
                 App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", gbs21);
                 OnPropertyChanged(nameof(GraphicsQuality));
-                OnPropertyChanged(nameof(ActiveFlagsSummary));
+                SaveAndNotify($"Graphics Quality set to {clamped}/10.");
             }
         }
 
@@ -394,7 +412,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 int clamped = Math.Clamp(value, 15, 240);
                 App.GlobalSettings.SetOrCreateUserSetting("int", "FramerateCap", clamped);
                 OnPropertyChanged(nameof(FramerateCap));
-                OnPropertyChanged(nameof(ActiveFlagsSummary));
+                SaveAndNotify($"Framerate Cap set to {clamped} FPS.");
             }
         }
 
@@ -405,6 +423,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "MaxQualityEnabled", value ? "true" : "false");
                 OnPropertyChanged(nameof(MaxQualityEnabled));
+                SaveAndNotify($"Max Quality {(value ? "enabled" : "disabled")}.");
             }
         }
 
@@ -415,6 +434,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "Fullscreen", value ? "true" : "false");
                 OnPropertyChanged(nameof(FullscreenEnabled));
+                SaveAndNotify($"Fullscreen {(value ? "enabled" : "disabled")}.");
             }
         }
 
@@ -425,6 +445,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "StartMaximized", value ? "true" : "false");
                 OnPropertyChanged(nameof(StartMaximizedEnabled));
+                SaveAndNotify($"Start Maximized {(value ? "enabled" : "disabled")}.");
             }
         }
 
@@ -435,6 +456,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "PerformanceStatsVisible", value ? "true" : "false");
                 OnPropertyChanged(nameof(PerformanceStatsEnabled));
+                SaveAndNotify($"Performance Stats {(value ? "enabled" : "disabled")}.");
             }
         }
 
@@ -445,6 +467,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "ReducedMotion", value ? "true" : "false");
                 OnPropertyChanged(nameof(ReducedMotionEnabled));
+                SaveAndNotify($"Reduced Motion {(value ? "enabled" : "disabled")}.");
             }
         }
 
@@ -455,6 +478,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "VignetteEnabled", value ? "true" : "false");
                 OnPropertyChanged(nameof(VignetteEnabled));
+                SaveAndNotify($"Screen Vignette {(value ? "enabled" : "disabled")}.");
             }
         }
 
@@ -465,6 +489,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 App.GlobalSettings.SetReadOnly(value);
                 OnPropertyChanged(nameof(LockGlobalSettingsReadOnly));
+                SaveAndNotify($"Settings lock {(value ? "enabled (Roblox cannot reset)" : "disabled")}.");
             }
         }
 
@@ -473,9 +498,43 @@ namespace Bloxstrap.UI.ViewModels.Settings
             BuildOptions();
         }
 
-        public string ActiveFlagsSummary => $"Graphics Quality: {GraphicsQuality}/10  •  FPS Cap: {FramerateCap}  •  Anti-Aliasing: {SelectedAntiAliasing}";
+        public string ActiveFlagsSummary => $"Quality: {GraphicsQuality}/10  •  FPS Cap: {FramerateCap}  •  Anti-Aliasing: {SelectedAntiAliasing}  •  Locked: {(LockGlobalSettingsReadOnly ? "Yes" : "No")}";
 
-        private void RefreshAll()
+        public void RefreshFromState()
+        {
+            _suppressAutoSave = true;
+            try
+            {
+                RefreshAllProperties();
+            }
+            finally
+            {
+                _suppressAutoSave = false;
+            }
+        }
+
+        private void SaveAndNotify(string message)
+        {
+            OnPropertyChanged(nameof(ActiveFlagsSummary));
+            if (_suppressAutoSave)
+                return;
+
+            SaveAllImmediate();
+            StatusMessage = $"{message} Saved!";
+        }
+
+        private static void SaveAllImmediate()
+        {
+            foreach (var denied in DeniedLegacyFlags)
+                App.FastFlags.SetValue(denied, null);
+
+            App.Settings.Save();
+            App.FastFlags.Save();
+            if (App.GlobalSettings.Loaded)
+                App.GlobalSettings.Save();
+        }
+
+        private void RefreshAllProperties()
         {
             foreach (var opt in _allOptions)
                 opt.OnPropertyChanged(nameof(GraphicsOptionItem.IsEnabled));
@@ -486,7 +545,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(SelectedOptimizationMode));
             OnPropertyChanged(nameof(SelectedAntiAliasing));
             OnPropertyChanged(nameof(SelectedTextureQuality));
-            OnPropertyChanged(nameof(SelectedRenderResolution));
             OnPropertyChanged(nameof(SelectedMeshDetail));
             OnPropertyChanged(nameof(SelectedGrassDistance));
             OnPropertyChanged(nameof(MaxQualityEnabled));
@@ -495,6 +553,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             OnPropertyChanged(nameof(PerformanceStatsEnabled));
             OnPropertyChanged(nameof(ReducedMotionEnabled));
             OnPropertyChanged(nameof(VignetteEnabled));
+            OnPropertyChanged(nameof(LockGlobalSettingsReadOnly));
             OnPropertyChanged(nameof(ActiveFlagsSummary));
         }
 
@@ -513,7 +572,15 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 ConflictsWith = item.ConflictsWith,
                 CustomGetter = item.CustomGetter,
                 CustomSetter = item.CustomSetter,
-                OnToggled = RefreshAll
+                OnToggled = msg =>
+                {
+                    if (!_suppressAutoSave)
+                    {
+                        SaveAllImmediate();
+                        StatusMessage = msg;
+                    }
+                    OnPropertyChanged(nameof(ActiveFlagsSummary));
+                }
             };
 
             _allOptions.Add(wrapped);
@@ -522,14 +589,25 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private void BuildOptions()
         {
-            // Verified allowlisted rendering flags
+            // Verified allowlisted rendering flags (confirmed accepted by Roblox 0.749+)
             AddUniqueOption(RenderingOptions, new GraphicsOptionItem
             {
                 Id = "max_frm_quality",
                 Category = "Rendering",
                 Title = "Maximum Render Distance Override (FRM 21)",
                 Description = "Forces Roblox's internal FRM quality level to 21 for maximum draw distance.",
-                Flags = new Dictionary<string, string> { { "DFIntDebugFRMQualityLevelOverride", "21" } }
+                Flags = new Dictionary<string, string> { { "DFIntDebugFRMQualityLevelOverride", "21" } },
+                ConflictsWith = new[] { "DFIntDebugFRMQualityLevelOverride" }
+            });
+
+            AddUniqueOption(RenderingOptions, new GraphicsOptionItem
+            {
+                Id = "min_frm_quality",
+                Category = "Rendering",
+                Title = "Minimum Render Distance Override (FRM 1)",
+                Description = "Forces Roblox's internal FRM quality level to 1 for lowest GPU usage.",
+                Flags = new Dictionary<string, string> { { "DFIntDebugFRMQualityLevelOverride", "1" } },
+                ConflictsWith = new[] { "DFIntDebugFRMQualityLevelOverride" }
             });
 
             AddUniqueOption(RenderingOptions, new GraphicsOptionItem
@@ -578,7 +656,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Flags = new Dictionary<string, string> { { "DFFlagDebugPauseVoxelizer", "True" } }
             });
 
-            // Verified Windows, Process & Launcher tweaks
+            // Verified Windows & Process tweaks
             AddUniqueOption(SystemOptions, new GraphicsOptionItem
             {
                 Id = "high_cpu_priority",
@@ -629,74 +707,86 @@ namespace Bloxstrap.UI.ViewModels.Settings
             string apiMode,
             string aaMode,
             string texMode,
-            string resMode,
             string meshMode,
             string grassMode,
             bool highPriority,
             bool applyWindowsGpuTweaks,
+            bool lockGbs,
             params string[] optionIds)
         {
-            ResetAllGraphicsInternal();
-            App.Settings.Prop.UseFastFlagManager = true;
+            _suppressAutoSave = true;
+            try
+            {
+                ResetAllGraphicsInternal();
+                App.Settings.Prop.UseFastFlagManager = true;
 
-            GraphicsQuality = qualityLevel;
-            FramerateCap = fpsCap;
-            MaxQualityEnabled = maxQuality;
-            SelectedOptimizationMode = optMode;
-            SelectedGraphicsApi = apiMode;
-            SelectedAntiAliasing = aaMode;
-            SelectedTextureQuality = texMode;
-            SelectedRenderResolution = resMode;
-            SelectedMeshDetail = meshMode;
-            SelectedGrassDistance = grassMode;
-            App.Settings.Prop.RobloxHighPriority = highPriority;
+                GraphicsQuality = qualityLevel;
+                FramerateCap = fpsCap;
+                MaxQualityEnabled = maxQuality;
+                SelectedOptimizationMode = optMode;
+                SelectedGraphicsApi = apiMode;
+                SelectedAntiAliasing = aaMode;
+                SelectedTextureQuality = texMode;
+                SelectedMeshDetail = meshMode;
+                SelectedGrassDistance = grassMode;
+                App.Settings.Prop.RobloxHighPriority = highPriority;
 
-            var idSet = new HashSet<string>(optionIds);
-            foreach (var opt in _allOptions.Where(o => idSet.Contains(o.Id)))
-                opt.IsEnabled = true;
+                var idSet = new HashSet<string>(optionIds);
+                foreach (var opt in _allOptions.Where(o => idSet.Contains(o.Id)))
+                    opt.IsEnabled = true;
 
-            string gpuNote = "";
-            if (applyWindowsGpuTweaks)
-                gpuNote = " " + GpuOptimizer.ApplyMaxQuality();
+                if (App.GlobalSettings.Loaded)
+                    App.GlobalSettings.SetReadOnly(lockGbs);
 
-            RefreshAll();
-            StatusMessage = $"{profileName} applied (Quality {qualityLevel}/10, {fpsCap} FPS).{gpuNote} Click Save to apply.";
+                SaveAllImmediate();
+                RefreshAllProperties();
+            }
+            finally
+            {
+                _suppressAutoSave = false;
+            }
+
+            string gpuNote = applyWindowsGpuTweaks ? " " + GpuOptimizer.ApplyMaxQuality() : "";
+            StatusMessage = $"{profileName} saved & applied (Quality {qualityLevel}/10, {fpsCap} FPS, Locked={(lockGbs ? "Yes" : "No")}).{gpuNote}";
         }
 
         private void ApplyUltraQuality() => ApplyProfile(
             "Ultra Quality",
             10, 240, true, "Quality", "Direct3D 11",
-            "8x MSAA (Ultra Sharp)", "Ultra (Sharpest)", "Automatic (Native)", "Maximum (No Pop-In)", "Extended (300)",
-            true, true,
+            "8x MSAA (Ultra Sharp)", "Ultra (Sharpest)", "Maximum (No Pop-In)", "Extended (300)",
+            true, true, true,
             "max_frm_quality", "disable_dpi_scale", "alt_enter_fullscreen"
         );
 
         private void ApplyBalancedHD() => ApplyProfile(
             "Balanced HD",
             7, 144, false, "Quality", "Direct3D 11",
-            "4x MSAA (Smooth)", "High", "Automatic (Native)", "Balanced", "Short (100)",
-            true, true,
+            "4x MSAA (Smooth)", "High", "Balanced", "Short (100)",
+            true, true, true,
             "disable_dpi_scale", "alt_enter_fullscreen"
         );
 
         private void ApplyCompetitiveFPS() => ApplyProfile(
             "Competitive / Max FPS",
             2, 240, false, "Efficiency (Performance)", "Direct3D 11",
-            "Automatic (Default)", "Low (Best FPS)", "1080p Scale (1036 KP)", "Low (Best FPS)", "Hidden (Best FPS)",
-            true, true,
-            "still_grass", "pause_voxelizer", "disable_dpi_scale", "alt_enter_fullscreen"
+            "Automatic (Default)", "Low (Best FPS)", "Low (Best FPS)", "Hidden (Best FPS)",
+            true, true, true,
+            "min_frm_quality", "still_grass", "pause_voxelizer", "disable_dpi_scale", "alt_enter_fullscreen"
         );
 
         private void ApplyPotatoLowEnd() => ApplyProfile(
             "Potato / Low-End PC",
             1, 60, false, "Efficiency (Performance)", "Direct3D 11",
-            "1x (Minimal)", "Low (Best FPS)", "720p Scale (518 KP)", "Low (Best FPS)", "Hidden (Best FPS)",
-            true, false,
-            "still_grass", "gray_skybox", "pause_voxelizer"
+            "1x (Minimal)", "Low (Best FPS)", "Low (Best FPS)", "Hidden (Best FPS)",
+            true, true, true,
+            "min_frm_quality", "still_grass", "gray_skybox", "pause_voxelizer"
         );
 
         private void ResetAllGraphicsInternal()
         {
+            foreach (var denied in DeniedLegacyFlags)
+                App.FastFlags.SetValue(denied, null);
+
             foreach (var opt in _allOptions)
             {
                 if (opt.CustomSetter is not null)
@@ -708,7 +798,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             SelectedAntiAliasing = "Automatic (Default)";
             SelectedTextureQuality = "Automatic";
-            SelectedRenderResolution = "Automatic (Native)";
             SelectedMeshDetail = "Automatic";
             SelectedGrassDistance = "Automatic";
             SelectedGraphicsApi = "Automatic";
@@ -717,14 +806,27 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private void ResetAllGraphics()
         {
-            ResetAllGraphicsInternal();
-            GraphicsQuality = 2;
-            FramerateCap = 60;
-            MaxQualityEnabled = false;
-            SelectedOptimizationMode = "Quality";
-            App.Settings.Prop.RobloxHighPriority = false;
-            RefreshAll();
-            StatusMessage = "All graphics settings reset to defaults. Click Save to apply.";
+            _suppressAutoSave = true;
+            try
+            {
+                ResetAllGraphicsInternal();
+                GraphicsQuality = 2;
+                FramerateCap = 60;
+                MaxQualityEnabled = false;
+                SelectedOptimizationMode = "Quality";
+                App.Settings.Prop.RobloxHighPriority = false;
+                if (App.GlobalSettings.Loaded)
+                    App.GlobalSettings.SetReadOnly(false);
+
+                SaveAllImmediate();
+                RefreshAllProperties();
+            }
+            finally
+            {
+                _suppressAutoSave = false;
+            }
+
+            StatusMessage = "All graphics settings reset to defaults and saved.";
         }
     }
 }

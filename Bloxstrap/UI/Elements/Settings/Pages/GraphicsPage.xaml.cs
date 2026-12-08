@@ -6,18 +6,13 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
     public partial class GraphicsPage
     {
         private bool _initialLoad = false;
-        private GraphicsViewModel _viewModel = null!;
+        private readonly GraphicsViewModel _viewModel;
 
         public GraphicsPage()
         {
-            SetupViewModel();
-            InitializeComponent();
-        }
-
-        private void SetupViewModel()
-        {
             _viewModel = new GraphicsViewModel();
             DataContext = _viewModel;
+            InitializeComponent();
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -28,7 +23,7 @@ namespace Bloxstrap.UI.Elements.Settings.Pages
                 return;
             }
 
-            SetupViewModel();
+            _viewModel.RefreshFromState();
         }
     }
 }

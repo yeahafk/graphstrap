@@ -141,14 +141,15 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             App.Settings.Prop.UseFastFlagManager = true;
 
-            // Only verified allowlisted FastFlags for low-resource multifarming
+            foreach (var deniedKey in GraphicsViewModel.DeniedLegacyFlags)
+                App.FastFlags.SetValue(deniedKey, null);
+
+            // Only verified allowlisted FastFlags confirmed accepted by Roblox
             var multifarmFlags = new Dictionary<string, string>
             {
                 { "DFIntDebugFRMQualityLevelOverride", "1" },
-                { "DFIntDebugDynamicRenderKiloPixels", ultra ? "128" : "256" },
                 { "DFFlagTextureQualityOverrideEnabled", "True" },
                 { "DFIntTextureQualityOverride", "0" },
-                { "DFIntCSGLevelOfDetailSwitchingDistanceStatic", "0" },
                 { "DFIntCSGLevelOfDetailSwitchingDistance", "0" },
                 { "DFIntCSGLevelOfDetailSwitchingDistanceL12", "0" },
                 { "DFIntCSGLevelOfDetailSwitchingDistanceL23", "0" },
@@ -175,23 +176,29 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", 1);
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "MaxQualityEnabled", "false");
                 App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", "2");
+                App.GlobalSettings.SetReadOnly(true);
+                App.GlobalSettings.Save();
             }
+
+            App.Settings.Save();
+            App.FastFlags.Save();
 
             OnPropertyChanged(nameof(UseFastFlagManager));
             MultifarmStatus = ultra
-                ? "Ultra Potato Multifarm (15 FPS, 128 KP render scale) applied! Click Save to persist changes."
-                : "Optimize Roblox to Multifarm (30 FPS, 256 KP render scale) applied! Click Save to persist changes.";
+                ? "Ultra Potato Multifarm (15 FPS, locked GlobalBasicSettings) saved and applied!"
+                : "Optimize Roblox to Multifarm (30 FPS, locked GlobalBasicSettings) saved and applied!";
         }
 
         private void ResetMultifarmOptimization()
         {
+            foreach (var deniedKey in GraphicsViewModel.DeniedLegacyFlags)
+                App.FastFlags.SetValue(deniedKey, null);
+
             string[] keysToClear =
             {
                 "DFIntDebugFRMQualityLevelOverride",
-                "DFIntDebugDynamicRenderKiloPixels",
                 "DFFlagTextureQualityOverrideEnabled",
                 "DFIntTextureQualityOverride",
-                "DFIntCSGLevelOfDetailSwitchingDistanceStatic",
                 "DFIntCSGLevelOfDetailSwitchingDistance",
                 "DFIntCSGLevelOfDetailSwitchingDistanceL12",
                 "DFIntCSGLevelOfDetailSwitchingDistanceL23",
@@ -213,10 +220,14 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", 2);
                 App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", 2);
                 App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", "1");
+                App.GlobalSettings.SetReadOnly(false);
+                App.GlobalSettings.Save();
             }
 
+            App.FastFlags.Save();
+
             RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
-            MultifarmStatus = "Multifarm optimization cleared. Click Save to persist changes.";
+            MultifarmStatus = "Multifarm optimization cleared and saved.";
         }
 
         public bool ResetConfiguration
