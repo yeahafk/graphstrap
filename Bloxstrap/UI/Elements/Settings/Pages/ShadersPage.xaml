@@ -14,8 +14,8 @@
     <StackPanel Margin="0,0,14,14">
         <TextBlock Margin="0,0,0,10" Text="Toggle custom UniShaders preset on or off for Roblox." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-        <controls:OptionControl Header="UniShaders" Description="Turns the included UniShaders.ini ReShade preset On or Off.">
-            <ui:ToggleSwitch IsChecked="{Binding ShadersEnabled, Mode=TwoWay}" />
+        <controls:OptionControl Header="UniShaders" Description="Turns the included UniShaders.ini ReShade preset On or Off (uses Unishade overlay so Hyperion doesn't block it).">
+            <ui:ToggleSwitch IsChecked="{Binding ShadersEnabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" />
         </controls:OptionControl>
 
         <Border Margin="0,12,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource AiResponseCardBackground}" BorderBrush="{DynamicResource AiResponseCardBorder}" BorderThickness="1">

@@ -1705,7 +1705,7 @@ namespace Bloxstrap
             App.Logger.WriteLine(LOG_IDENT, $"Finished checking file mods");
 
             if (_launchMode == LaunchMode.Player)
-                Bloxstrap.Utility.ShaderManager.SyncToDirectory(AppData.Directory, App.Settings.Prop.ShadersEnabled);
+                Bloxstrap.Utility.ShaderManager.EnsureRunningIfEnabled();
 
             if (!success)
                 App.Logger.WriteLine(LOG_IDENT, "Failed to apply all modifications");
