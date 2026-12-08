@@ -47,16 +47,17 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <TextBlock Text="Quick Actions &amp; Profiles" FontSize="18" FontWeight="Medium" Margin="0,4,0,8" />
+        <TextBlock Text="Profiles &amp; GPU Driver Optimization" FontSize="18" FontWeight="Medium" Margin="0,4,0,4" />
+        <TextBlock Text="{Binding DetectedGpuSummary}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,0,8" />
         <ui:Card Padding="14">
             <StackPanel>
                 <WrapPanel Orientation="Horizontal">
-                    <ui:Button Content="Set Graphics to 1" Icon="ArrowDown24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding SetGraphicsToOneCommand}" />
-                    <ui:Button Content="Set Graphics to 10" Icon="ArrowUp24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding SetGraphicsToTenCommand}" />
-                    <ui:Button Content="Ultra Cinematic" Icon="Sparkle24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyUltraCinematicCommand}" />
+                    <ui:Button Content="Ultra Cinematic" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyUltraCinematicCommand}" />
                     <ui:Button Content="Balanced HD" Icon="Desktop24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyBalancedHDCommand}" />
                     <ui:Button Content="Competitive / Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyCompetitiveFPSCommand}" />
                     <ui:Button Content="Potato / Low-End PC" Icon="BatterySaver24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyPotatoLowEndCommand}" />
+                    <ui:Button Content="Apply NVIDIA / AMD Max Quality" Icon="Video24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyGpuMaxQualityCommand}" />
+                    <ui:Button Content="Reset GPU Tweaks" Icon="ArrowReset24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ResetGpuTweaksCommand}" />
                     <ui:Button Content="Reset All" Icon="ArrowReset24" Appearance="Danger" Margin="0,0,8,8" Command="{Binding ResetAllGraphicsCommand}" />
                 </WrapPanel>
             </StackPanel>

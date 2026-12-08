@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Bloxstrap.Utility;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Bloxstrap.UI.ViewModels.Settings
@@ -75,13 +76,32 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ObservableCollection<GraphicsOptionItem> GeometryOptions { get; } = new();
         public ObservableCollection<GraphicsOptionItem> RendererOptions { get; } = new();
 
-        public ICommand SetGraphicsToOneCommand => new RelayCommand(SetGraphicsToOne);
-        public ICommand SetGraphicsToTenCommand => new RelayCommand(SetGraphicsToTen);
         public ICommand ApplyUltraCinematicCommand => new RelayCommand(ApplyUltraCinematic);
         public ICommand ApplyBalancedHDCommand => new RelayCommand(ApplyBalancedHD);
         public ICommand ApplyCompetitiveFPSCommand => new RelayCommand(ApplyCompetitiveFPS);
         public ICommand ApplyPotatoLowEndCommand => new RelayCommand(ApplyPotatoLowEnd);
+        public ICommand ApplyGpuMaxQualityCommand => new RelayCommand(ApplyGpuMaxQuality);
+        public ICommand ResetGpuTweaksCommand => new RelayCommand(ResetGpuTweaks);
         public ICommand ResetAllGraphicsCommand => new RelayCommand(ResetAllGraphics);
+
+        public string DetectedGpuSummary
+        {
+            get
+            {
+                var info = GpuOptimizer.DetectGpus();
+                if (info.Names.Count == 0)
+                    return "Detected GPU: None / Generic";
+
+                string tags = (info.HasNvidia, info.HasAmd) switch
+                {
+                    (true, true) => "NVIDIA + AMD supported",
+                    (true, false) => "NVIDIA supported",
+                    (false, true) => "AMD supported",
+                    _ => "Generic adapter"
+                };
+                return $"Detected GPU: {string.Join(", ", info.Names)} ({tags})";
+            }
+        }
 
         private readonly List<GraphicsOptionItem> _allOptions = new();
 
@@ -496,25 +516,17 @@ namespace Bloxstrap.UI.ViewModels.Settings
             });
         }
 
-        private void SetGraphicsToOne()
+        private void ApplyGpuMaxQuality()
         {
-            GraphicsQuality = 1;
-            App.Settings.Prop.UseFastFlagManager = true;
-            App.FastFlags.SetValue("DFIntDebugFRMQualityLevelOverride", "1");
-            RefreshAll();
-            StatusMessage = "Roblox Graphics Quality set to 1 in GlobalBasicSettings_13.xml and FRM override. Click Save to apply.";
+            StatusMessage = GpuOptimizer.ApplyMaxQuality();
         }
 
-        private void SetGraphicsToTen()
+        private void ResetGpuTweaks()
         {
-            GraphicsQuality = 10;
-            App.Settings.Prop.UseFastFlagManager = true;
-            App.FastFlags.SetValue("DFIntDebugFRMQualityLevelOverride", "21");
-            RefreshAll();
-            StatusMessage = "Roblox Graphics Quality set to 10 in GlobalBasicSettings_13.xml. Click Save to apply.";
+            StatusMessage = GpuOptimizer.ResetGpuTweaks();
         }
 
-        private void ApplyProfile(string profileName, int qualityLevel, int fpsCap, string gbsMode, params string[] optionIds)
+        private void ApplyProfile(string profileName, int qualityLevel, int fpsCap, string gbsMode, bool applyGpuQuality, params string[] optionIds)
         {
             ResetAllGraphicsInternal();
             App.Settings.Prop.UseFastFlagManager = true;
@@ -527,33 +539,41 @@ namespace Bloxstrap.UI.ViewModels.Settings
             foreach (var opt in _allOptions.Where(o => idSet.Contains(o.Id)))
                 opt.IsEnabled = true;
 
+            string gpuNote = "";
+            if (applyGpuQuality)
+            {
+                var info = GpuOptimizer.DetectGpus();
+                if (info.HasNvidia || info.HasAmd)
+                    gpuNote = " " + GpuOptimizer.ApplyMaxQuality();
+            }
+
             RefreshAll();
-            StatusMessage = $"{profileName} applied (Quality {qualityLevel}/10, {fpsCap} FPS). Click Save to apply.";
+            StatusMessage = $"{profileName} applied (Quality {qualityLevel}/10, {fpsCap} FPS).{gpuNote} Click Save to apply.";
         }
 
         private void ApplyUltraCinematic() => ApplyProfile(
             "Ultra Cinematic",
-            10, 144, "Direct3D 11",
+            10, 144, "Direct3D 11", true,
             "future_lighting", "ultra_shadows", "ultra_textures", "pbr_2022_materials",
             "sharp_mipmaps", "max_mesh_lod", "max_frm_quality", "prefer_d3d11", "d3d11_flipmodel"
         );
 
         private void ApplyBalancedHD() => ApplyProfile(
             "Balanced HD",
-            7, 120, "Direct3D 11",
+            7, 120, "Direct3D 11", true,
             "shadowmap_lighting", "ultra_textures", "sharp_mipmaps", "prefer_d3d11", "d3d11_flipmodel", "disable_dpi_scale"
         );
 
         private void ApplyCompetitiveFPS() => ApplyProfile(
             "Competitive / Max FPS",
-            3, 240, "Direct3D 11",
+            3, 240, "Direct3D 11", false,
             "disable_shadows", "disable_postfx", "disable_grass", "disable_fog",
             "prefer_d3d11", "d3d11_flipmodel", "disable_dpi_scale", "show_fps_counter"
         );
 
         private void ApplyPotatoLowEnd() => ApplyProfile(
             "Potato / Low-End PC",
-            1, 60, "Direct3D 11",
+            1, 60, "Direct3D 11", false,
             "voxel_lighting", "disable_shadows", "disable_postfx", "low_textures",
             "disable_grass", "gray_skybox", "potato_mesh_lod", "disable_particles", "prefer_d3d11"
         );
