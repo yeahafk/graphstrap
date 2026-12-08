@@ -54,8 +54,9 @@ namespace Bloxstrap.Utility
         {
             const string LOG_IDENT = "MultiInstanceManager::EnsureHostRunning";
 
-            // Strip any singleton handles from already-running Roblox processes first
-            CloseExistingRobloxSingletonHandles();
+            // Immediately strip singleton + App NoReload handles from any already-running Roblox client
+            int closed = CloseExistingRobloxSingletonHandles();
+            App.Logger.WriteLine(LOG_IDENT, $"Initial strip closed {closed} singleton/NoReload handle(s)");
 
             if (Utilities.DoesMutexExist($"{App.ProjectName}-{HostLockName}"))
             {
@@ -99,16 +100,16 @@ namespace Bloxstrap.Utility
 
             try
             {
-                // Strip any existing Roblox singleton handles if a client was opened earlier
-                CloseExistingRobloxSingletonHandles();
-
-                // Pre-allocate local and global singleton objects
+                // Pre-hold local and global singleton objects BEFORE launching RobloxPlayerBeta
+                // so WndProcessCheck gets WAIT_TIMEOUT instead of invalidating live Roblox handles.
                 TryAddMutex(heldHandles, "ROBLOX_singletonMutex");
                 TryAddEvent(heldHandles, "ROBLOX_singletonEvent");
                 TryAddMutex(heldHandles, @"Global\ROBLOX_singletonMutex");
                 TryAddEvent(heldHandles, @"Global\ROBLOX_singletonEvent");
 
-                App.Logger.WriteLine(LOG_IDENT, $"Acquired {heldHandles.Count} Roblox singleton lock handle(s)");
+                App.Logger.WriteLine(LOG_IDENT, $"Acquired {heldHandles.Count} Roblox singleton handle(s)");
+
+                CloseExistingRobloxSingletonHandles();
 
                 try
                 {
@@ -120,12 +121,15 @@ namespace Bloxstrap.Utility
                     // No waiter open
                 }
 
-                DateTime graceDeadline = DateTime.UtcNow.AddSeconds(25);
-                int knownRobloxCount = 0;
+                DateTime graceDeadline = DateTime.UtcNow.AddSeconds(30);
+                int lastScanTick = 0;
 
                 while (true)
                 {
-                    Thread.Sleep(1500);
+                    Thread.Sleep(500);
+
+                    if (!App.Settings.Prop.MultiInstanceLaunching)
+                        break;
 
                     var robloxProcs = Utilities.GetProcessesSafe()
                         .Where(p => p.ProcessName.Equals("RobloxPlayerBeta", StringComparison.OrdinalIgnoreCase))
@@ -133,22 +137,21 @@ namespace Bloxstrap.Utility
 
                     if (robloxProcs.Count > 0)
                     {
-                        if (robloxProcs.Count != knownRobloxCount)
-                        {
-                            knownRobloxCount = robloxProcs.Count;
+                        // Strip App NoReload IPC handles (.mtx/.shm/RBXMAINWND) without touching ROBLOX_singleton*
+                        if (lastScanTick % 2 == 0)
                             CloseExistingRobloxSingletonHandles();
-                        }
 
-                        graceDeadline = DateTime.UtcNow.AddSeconds(8);
+                        lastScanTick++;
+                        graceDeadline = DateTime.UtcNow.AddSeconds(15);
                         continue;
                     }
 
-                    knownRobloxCount = 0;
+                    lastScanTick = 0;
                     if (DateTime.UtcNow > graceDeadline)
                         break;
                 }
 
-                App.Logger.WriteLine(LOG_IDENT, "No Roblox instances running; releasing multi-instance locks");
+                App.Logger.WriteLine(LOG_IDENT, "No Roblox instances running; stopping multi-instance watcher");
             }
             catch (Exception ex)
             {
@@ -192,6 +195,22 @@ namespace Bloxstrap.Utility
             }
         }
 
+        private static bool ShouldCloseHandle(string typeName, string objName)
+        {
+            // Never close ROBLOX_singletonEvent/Mutex inside a running Roblox process:
+            // WndProcessCheck polls them and closes the window if WaitForSingleObject fails with INVALID_HANDLE.
+            // Strip only App NoReload IPC handles so subsequent launches start fresh processes instead of forwarding.
+            if (typeName == "Mutant" && objName.EndsWith("RobloxPlayerBeta.exe.mtx", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (typeName == "Section" &&
+                (objName.EndsWith("RobloxPlayerBeta.exe.shm", StringComparison.OrdinalIgnoreCase) ||
+                 objName.Contains(@"\RBXMAINWND-", StringComparison.OrdinalIgnoreCase)))
+                return true;
+
+            return false;
+        }
+
         public static int CloseExistingRobloxSingletonHandles()
         {
             const string LOG_IDENT = "MultiInstanceManager::CloseSingletonHandles";
@@ -206,7 +225,7 @@ namespace Bloxstrap.Utility
                 return 0;
 
             IntPtr buffer = IntPtr.Zero;
-            int bufferSize = 0x10000;
+            int bufferSize = 0x100000;
 
             try
             {
@@ -218,7 +237,7 @@ namespace Bloxstrap.Utility
                     {
                         Marshal.FreeHGlobal(buffer);
                         buffer = IntPtr.Zero;
-                        bufferSize = Math.Max(bufferSize * 2, needed + 0x10000);
+                        bufferSize = Math.Max(bufferSize * 2, needed + 0x20000);
                         continue;
                     }
                     if (status != 0)
@@ -258,15 +277,14 @@ namespace Bloxstrap.Utility
                                 continue;
 
                             string? typeName = QueryObjectString(dupHandle, ObjectTypeInformation);
-                            if (typeName != "Event" && typeName != "Mutant")
+                            if (typeName != "Event" && typeName != "Mutant" && typeName != "Section")
                                 continue;
 
                             string? objName = QueryObjectString(dupHandle, ObjectNameInformation);
                             if (string.IsNullOrEmpty(objName))
                                 continue;
 
-                            if (objName.EndsWith("ROBLOX_singletonEvent", StringComparison.OrdinalIgnoreCase) ||
-                                objName.EndsWith("ROBLOX_singletonMutex", StringComparison.OrdinalIgnoreCase))
+                            if (ShouldCloseHandle(typeName, objName))
                             {
                                 if (DuplicateHandle(hTargetProc, (IntPtr)entry.HandleValue, IntPtr.Zero, out _, 0, false, DUPLICATE_CLOSE_SOURCE))
                                 {
@@ -300,33 +318,29 @@ namespace Bloxstrap.Utility
             return closedCount;
         }
 
-        private static string? QueryObjectString(IntPtr handle, int infoClass)
+        private static string? QueryObjectString(IntPtr handle, int objectInfoClass)
         {
-            int size = 1024;
-            IntPtr ptr = Marshal.AllocHGlobal(size);
+            const int bufSize = 2048;
+            IntPtr buf = Marshal.AllocHGlobal(bufSize);
             try
             {
-                uint status = NtQueryObject(handle, infoClass, ptr, size, out _);
+                uint status = NtQueryObject(handle, objectInfoClass, buf, bufSize, out _);
                 if (status != 0)
                     return null;
 
-                ushort length = (ushort)Marshal.ReadInt16(ptr);
+                ushort length = (ushort)Marshal.ReadInt16(buf);
                 if (length == 0)
                     return null;
 
-                IntPtr strPtr = Marshal.ReadIntPtr(ptr, IntPtr.Size);
+                IntPtr strPtr = Marshal.ReadIntPtr(buf, IntPtr.Size == 8 ? 8 : 4);
                 if (strPtr == IntPtr.Zero)
                     return null;
 
                 return Marshal.PtrToStringUni(strPtr, length / 2);
             }
-            catch
-            {
-                return null;
-            }
             finally
             {
-                Marshal.FreeHGlobal(ptr);
+                Marshal.FreeHGlobal(buf);
             }
         }
     }

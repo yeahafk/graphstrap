@@ -593,7 +593,12 @@ namespace Bloxstrap.Utility
             if (actions.MultiInstance is bool mi)
             {
                 App.Settings.Prop.MultiInstanceLaunching = mi;
-                if (mi) App.Settings.Prop.ConfirmLaunches = false;
+                if (mi)
+                {
+                    App.Settings.Prop.ConfirmLaunches = false;
+                    App.Settings.Save();
+                    MultiInstanceManager.EnsureHostRunning();
+                }
                 applied.Add($"MultiInstance={mi}");
             }
 

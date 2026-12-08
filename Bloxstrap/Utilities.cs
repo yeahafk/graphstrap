@@ -35,7 +35,7 @@ namespace Bloxstrap
             if (version.StartsWith('v'))
                 version = version[1..];
 
-            int idx = version.IndexOf('+'); // commit info
+            int idx = version.IndexOfAny(new[] { '+', '-' }); // strip suffix like -graphstrap or +commit
             if (idx != -1)
                 version = version[..idx];
 

@@ -63,8 +63,10 @@ namespace Bloxstrap.UI.ViewModels.Settings
                     App.Settings.Prop.ConfirmLaunches = false;
                 App.Settings.Save();
                 OnPropertyChanged(nameof(MultiInstanceEnabled));
+                if (value)
+                    Bloxstrap.Utility.MultiInstanceManager.EnsureHostRunning();
                 MultifarmStatus = value
-                    ? "Multi-Instance enabled & saved! Close any previously opened Roblox once, then launch 2+ windows."
+                    ? "Multi-Instance enabled & unlocked! You can now launch 2+ Roblox windows simultaneously."
                     : "Multi-Instance disabled & saved.";
             }
         }
@@ -264,11 +266,13 @@ namespace Bloxstrap.UI.ViewModels.Settings
             App.Settings.Save();
             App.FastFlags.Save();
 
+            Bloxstrap.Utility.MultiInstanceManager.EnsureHostRunning();
+
             OnPropertyChanged(nameof(UseFastFlagManager));
             OnPropertyChanged(nameof(MultiInstanceEnabled));
             MultifarmStatus = ultra
-                ? "Ultra Potato Multifarm (15 FPS + Multi-Instance ON) saved! Close any old Roblox once, then open 2+ windows."
-                : "Optimize Roblox to Multifarm (30 FPS + Multi-Instance ON) saved! Close any old Roblox once, then open 2+ windows.";
+                ? "Ultra Potato Multifarm (15 FPS + Multi-Instance ON) saved! Any running Roblox windows are unlocked — you can open 2+ windows."
+                : "Optimize Roblox to Multifarm (30 FPS + Multi-Instance ON) saved! Any running Roblox windows are unlocked — you can open 2+ windows.";
         }
 
         private void ResetMultifarmOptimization()

@@ -865,6 +865,9 @@ namespace Bloxstrap
 
                 _appPid = process.Id;
                 _appWindowHandle = process.MainWindowHandle;
+
+                if (_launchMode == LaunchMode.Player && App.Settings.Prop.MultiInstanceLaunching)
+                    Bloxstrap.Utility.MultiInstanceManager.CloseExistingRobloxSingletonHandles();
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
@@ -1050,8 +1053,7 @@ namespace Bloxstrap
 
             var versionComparison = Utilities.CompareVersions(App.Version, releaseInfo.TagName);
 
-            // check if we aren't using a deployed build, so we can update to one if a new version comes out
-            if (App.IsProductionBuild && versionComparison == VersionComparison.Equal || versionComparison == VersionComparison.GreaterThan)
+            if (versionComparison != VersionComparison.LessThan)
             {
                 App.Logger.WriteLine(LOG_IDENT, "No updates found");
                 return false;
