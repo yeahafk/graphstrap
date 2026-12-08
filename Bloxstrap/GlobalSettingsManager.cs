@@ -74,6 +74,36 @@ namespace Bloxstrap
             element.Value = value?.ToString()!;
         }
 
+        public void SetOrCreateUserSetting(string tagType, string name, object value)
+        {
+            if (Document is null)
+                return;
+
+            string path = ResolvePath($"{{UserSettings}}/{tagType}[@name='{name}']");
+            XElement? element = Document.XPathSelectElement(path);
+
+            if (element is not null)
+            {
+                element.Value = value.ToString()!;
+                return;
+            }
+
+            XElement? props = Document.XPathSelectElement(ResolvePath("{UserSettings}"));
+            if (props is null)
+                return;
+
+            props.Add(new XElement(tagType, new XAttribute("name", name), value.ToString()!));
+        }
+
+        public string? GetUserSetting(string tagType, string name)
+        {
+            if (Document is null)
+                return null;
+
+            string path = ResolvePath($"{{UserSettings}}/{tagType}[@name='{name}']");
+            return Document.XPathSelectElement(path)?.Value;
+        }
+
         public string? GetValue(string path)
         {
             path = ResolvePath(path);

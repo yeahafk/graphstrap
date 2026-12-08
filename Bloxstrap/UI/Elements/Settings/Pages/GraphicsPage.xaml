@@ -4,10 +4,11 @@
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:Bloxstrap.UI.Elements.Controls"
       xmlns:viewmodels="clr-namespace:Bloxstrap.UI.ViewModels.Settings"
       mc:Ignorable="d"
       d:DataContext="{d:DesignInstance viewmodels:GraphicsViewModel, IsDesignTimeCreatable=True}"
-      d:DesignHeight="1600" d:DesignWidth="800"
+      d:DesignHeight="2000" d:DesignWidth="800"
       Title="Graphics"
       Scrollable="True"
       Loaded="Page_Loaded">
@@ -19,12 +20,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" />
-                        <TextBlock Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <Border Margin="0,8,0,0" Padding="8,5" CornerRadius="4" Background="#22FFA500" BorderBrush="#88FFA500" BorderThickness="1">
-                            <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="#FFFFB74D" Text="{Binding Warning}" />
-                        </Border>
+                    <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="14" FontWeight="Medium" Text="{Binding Title}" />
+                        <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding Description}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                     </StackPanel>
                     <ui:ToggleSwitch Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
                 </Grid>
@@ -33,19 +31,10 @@
     </Page.Resources>
 
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Margin="0,0,0,10" Text="Advanced graphics enhancements, rendering presets, and visual tweaks. Every option is deduplicated so no FastFlag is ever repeated." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Margin="0,0,0,6" Text="Configure Roblox engine graphics quality, framerate cap, renderer API, and visual enhancements." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="Medium" Text="{Binding ActiveFlagsSummary}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
 
-        <ui:InfoBar
-            Padding="8"
-            Title="Graphics &amp; FastFlag Warning"
-            Message="Modifying rendering FastFlags can increase GPU/VRAM load, cause crashes on older drivers, or be restricted by Roblox's FastFlag allowlist. Read each option's warning before enabling."
-            Severity="Warning"
-            IsOpen="True"
-            IsClosable="False" />
-
-        <TextBlock Margin="0,10,0,0" FontSize="12" FontWeight="Medium" Text="{Binding ActiveFlagsSummary}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-
-        <ui:InfoBar Margin="0,8,0,0" Padding="8" Severity="Success" Title="Graphics Updated" Message="{Binding StatusMessage}" IsOpen="True" IsClosable="False">
+        <ui:InfoBar Margin="0,0,0,10" Padding="8" Severity="Success" Title="Updated" Message="{Binding StatusMessage}" IsOpen="True" IsClosable="False">
             <ui:InfoBar.Style>
                 <Style TargetType="ui:InfoBar">
                     <Setter Property="Visibility" Value="Visible" />
@@ -58,26 +47,75 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <TextBlock Text="Quick Graphics Profiles" FontSize="18" FontWeight="Medium" Margin="0,16,0,4" />
-        <TextBlock Text="One-click profiles automatically clear conflicting flags to avoid duplicates." FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,0,8" />
+        <TextBlock Text="Quick Actions &amp; Profiles" FontSize="18" FontWeight="Medium" Margin="0,4,0,8" />
+        <ui:Card Padding="14">
+            <StackPanel>
+                <WrapPanel Orientation="Horizontal">
+                    <ui:Button Content="Set Graphics to 1" Icon="ArrowDown24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding SetGraphicsToOneCommand}" />
+                    <ui:Button Content="Set Graphics to 10" Icon="ArrowUp24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding SetGraphicsToTenCommand}" />
+                    <ui:Button Content="Ultra Cinematic" Icon="Sparkle24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyUltraCinematicCommand}" />
+                    <ui:Button Content="Balanced HD" Icon="Desktop24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyBalancedHDCommand}" />
+                    <ui:Button Content="Competitive / Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyCompetitiveFPSCommand}" />
+                    <ui:Button Content="Potato / Low-End PC" Icon="BatterySaver24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyPotatoLowEndCommand}" />
+                    <ui:Button Content="Reset All" Icon="ArrowReset24" Appearance="Danger" Margin="0,0,8,8" Command="{Binding ResetAllGraphicsCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </ui:Card>
 
-        <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
-            <ui:Button Content="Ultra Cinematic (High GPU)" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyUltraCinematicCommand}" />
-            <ui:Button Content="Balanced HD" Icon="Desktop24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyBalancedHDCommand}" />
-            <ui:Button Content="Competitive / Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyCompetitiveFPSCommand}" />
-            <ui:Button Content="Reset All Graphics" Icon="ArrowReset24" Appearance="Danger" Margin="0,0,8,8" Command="{Binding ResetAllGraphicsCommand}" />
-        </WrapPanel>
+        <TextBlock Text="Roblox Engine Settings (GlobalBasicSettings)" FontSize="18" FontWeight="Medium" Margin="0,18,0,4" />
 
-        <TextBlock Text="Lighting &amp; Shadows" FontSize="16" FontWeight="Medium" Margin="0,14,0,4" />
+        <controls:OptionControl Margin="0,8,0,0" Header="Graphics Quality Level (1–10)" Description="Writes directly to Roblox GlobalBasicSettings_13.xml SavedQualityLevel &amp; QualityLevel.">
+            <Grid Width="260">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Slider Grid.Column="0" Margin="0,0,10,0" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding GraphicsQuality, Mode=TwoWay}" />
+                <Border Grid.Column="1" Width="34" BorderBrush="{ui:ThemeResource SolidBackgroundFillColorSecondarybrush}" Background="{ui:ThemeResource SolidBackgroundFillColorSecondarybrush}" BorderThickness="1" CornerRadius="4">
+                    <TextBlock HorizontalAlignment="Center" Padding="4" VerticalAlignment="Center" TextAlignment="Center" Text="{Binding GraphicsQuality}" />
+                </Border>
+            </Grid>
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Framerate Cap" Description="Sets FPS cap in GlobalBasicSettings_13.xml and TaskScheduler.">
+            <Grid Width="260">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Slider Grid.Column="0" Margin="0,0,10,0" Minimum="15" Maximum="360" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding FramerateCap, Mode=TwoWay}" />
+                <Border Grid.Column="1" Width="44" BorderBrush="{ui:ThemeResource SolidBackgroundFillColorSecondarybrush}" Background="{ui:ThemeResource SolidBackgroundFillColorSecondarybrush}" BorderThickness="1" CornerRadius="4">
+                    <TextBlock HorizontalAlignment="Center" Padding="4" VerticalAlignment="Center" TextAlignment="Center" Text="{Binding FramerateCap}" />
+                </Border>
+            </Grid>
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Roblox Graphics Mode" Description="Sets the native GraphicsMode token in GlobalBasicSettings_13.xml.">
+            <ComboBox Width="200" Padding="10,5,10,5" ItemsSource="{Binding GraphicsModes.Keys, Mode=OneTime}" SelectedItem="{Binding SelectedGraphicsMode, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Fullscreen Mode" Description="Launch Roblox in fullscreen via GlobalBasicSettings_13.xml.">
+            <ui:ToggleSwitch IsChecked="{Binding FullscreenEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Performance Stats Overlay" Description="Enable Roblox's built-in Performance Stats bar on launch.">
+            <ui:ToggleSwitch IsChecked="{Binding PerformanceStatsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Lock GlobalBasicSettings (Read-Only)" Description="Prevents Roblox from overwriting your graphics quality or FPS cap in-game.">
+            <ui:ToggleSwitch IsChecked="{Binding LockGlobalSettingsReadOnly, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <TextBlock Text="Lighting &amp; Shadows" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
         <ItemsControl ItemsSource="{Binding LightingOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
 
         <TextBlock Text="Textures, Materials &amp; Environment" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
         <ItemsControl ItemsSource="{Binding TextureOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
 
-        <TextBlock Text="Geometry, Fog &amp; Visibility" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
+        <TextBlock Text="Geometry, Fog &amp; Effects" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
         <ItemsControl ItemsSource="{Binding GeometryOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
 
-        <TextBlock Text="Renderer &amp; Display Pipeline" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
+        <TextBlock Text="Renderer, Window &amp; Display Pipeline" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
         <ItemsControl ItemsSource="{Binding RendererOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
     </StackPanel>
 </ui:UiPage>

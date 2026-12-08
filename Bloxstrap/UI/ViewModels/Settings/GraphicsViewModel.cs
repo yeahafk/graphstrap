@@ -10,15 +10,19 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public string Category { get; init; } = "";
         public string Title { get; init; } = "";
         public string Description { get; init; } = "";
-        public string Warning { get; init; } = "";
         public IReadOnlyDictionary<string, string> Flags { get; init; } = new Dictionary<string, string>();
         public string[] ConflictsWith { get; init; } = Array.Empty<string>();
+        public Func<bool>? CustomGetter { get; init; }
+        public Action<bool>? CustomSetter { get; init; }
         public Action? OnToggled { get; init; }
 
         public bool IsEnabled
         {
             get
             {
+                if (CustomGetter is not null)
+                    return CustomGetter();
+
                 if (Flags.Count == 0)
                     return false;
 
@@ -26,7 +30,11 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
             set
             {
-                if (value)
+                if (CustomSetter is not null)
+                {
+                    CustomSetter(value);
+                }
+                else if (value)
                 {
                     foreach (var conflictKey in ConflictsWith)
                         App.FastFlags.SetValue(conflictKey, null);
@@ -67,12 +75,107 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ObservableCollection<GraphicsOptionItem> GeometryOptions { get; } = new();
         public ObservableCollection<GraphicsOptionItem> RendererOptions { get; } = new();
 
+        public ICommand SetGraphicsToOneCommand => new RelayCommand(SetGraphicsToOne);
+        public ICommand SetGraphicsToTenCommand => new RelayCommand(SetGraphicsToTen);
         public ICommand ApplyUltraCinematicCommand => new RelayCommand(ApplyUltraCinematic);
         public ICommand ApplyBalancedHDCommand => new RelayCommand(ApplyBalancedHD);
         public ICommand ApplyCompetitiveFPSCommand => new RelayCommand(ApplyCompetitiveFPS);
+        public ICommand ApplyPotatoLowEndCommand => new RelayCommand(ApplyPotatoLowEnd);
         public ICommand ResetAllGraphicsCommand => new RelayCommand(ResetAllGraphics);
 
         private readonly List<GraphicsOptionItem> _allOptions = new();
+
+        public IReadOnlyDictionary<string, string> GraphicsModes { get; } = new Dictionary<string, string>
+        {
+            { "Automatic", "1" },
+            { "Direct3D 11", "2" },
+            { "OpenGL", "4" },
+            { "Vulkan", "6" }
+        };
+
+        public string SelectedGraphicsMode
+        {
+            get
+            {
+                string? val = App.GlobalSettings.GetUserSetting("token", "GraphicsMode");
+                return GraphicsModes.FirstOrDefault(x => x.Value == val).Key ?? "Automatic";
+            }
+            set
+            {
+                if (GraphicsModes.TryGetValue(value, out string? code))
+                {
+                    App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsMode", code);
+                    OnPropertyChanged(nameof(SelectedGraphicsMode));
+                }
+            }
+        }
+
+        public int GraphicsQuality
+        {
+            get
+            {
+                string? val = App.GlobalSettings.GetUserSetting("token", "SavedQualityLevel")
+                              ?? App.GlobalSettings.GetUserSetting("token", "QualityLevel");
+                if (int.TryParse(val, out int q) && q >= 1 && q <= 10)
+                    return q;
+                return 2;
+            }
+            set
+            {
+                int clamped = Math.Clamp(value, 1, 10);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", clamped);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "QualityLevel", clamped);
+                OnPropertyChanged(nameof(GraphicsQuality));
+            }
+        }
+
+        public int FramerateCap
+        {
+            get
+            {
+                string? val = App.GlobalSettings.GetUserSetting("int", "FramerateCap");
+                if (int.TryParse(val, out int fps) && fps >= 1)
+                    return fps;
+                return 60;
+            }
+            set
+            {
+                int clamped = Math.Clamp(value, 1, 999);
+                App.GlobalSettings.SetOrCreateUserSetting("int", "FramerateCap", clamped);
+                App.FastFlags.SetValue("DFIntTaskSchedulerTargetFps", clamped.ToString());
+                OnPropertyChanged(nameof(FramerateCap));
+            }
+        }
+
+        public bool FullscreenEnabled
+        {
+            get => App.GlobalSettings.GetUserSetting("bool", "Fullscreen")?.ToLower() == "true";
+            set
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "Fullscreen", value ? "true" : "false");
+                OnPropertyChanged(nameof(FullscreenEnabled));
+            }
+        }
+
+        public bool PerformanceStatsEnabled
+        {
+            get => App.GlobalSettings.GetUserSetting("bool", "PerformanceStatsVisible")?.ToLower() == "true";
+            set
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "PerformanceStatsVisible", value ? "true" : "false");
+                OnPropertyChanged(nameof(PerformanceStatsEnabled));
+            }
+        }
+
+        public bool LockGlobalSettingsReadOnly
+        {
+            get => App.GlobalSettings.GetReadOnly();
+            set
+            {
+                App.GlobalSettings.SetReadOnly(value);
+                OnPropertyChanged(nameof(LockGlobalSettingsReadOnly));
+            }
+        }
 
         public GraphicsViewModel()
         {
@@ -92,7 +195,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                             uniqueKeys.Add(key);
                     }
                 }
-                return $"Active unique graphics flags: {uniqueKeys.Count} (deduplicated)";
+                return $"Graphics Quality: {GraphicsQuality}/10  •  FPS Cap: {FramerateCap}  •  Active unique flags: {uniqueKeys.Count}";
             }
         }
 
@@ -101,6 +204,11 @@ namespace Bloxstrap.UI.ViewModels.Settings
             foreach (var opt in _allOptions)
                 opt.OnPropertyChanged(nameof(GraphicsOptionItem.IsEnabled));
 
+            OnPropertyChanged(nameof(GraphicsQuality));
+            OnPropertyChanged(nameof(FramerateCap));
+            OnPropertyChanged(nameof(SelectedGraphicsMode));
+            OnPropertyChanged(nameof(FullscreenEnabled));
+            OnPropertyChanged(nameof(PerformanceStatsEnabled));
             OnPropertyChanged(nameof(ActiveFlagsSummary));
         }
 
@@ -115,9 +223,10 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Category = item.Category,
                 Title = item.Title,
                 Description = item.Description,
-                Warning = item.Warning,
                 Flags = item.Flags,
                 ConflictsWith = item.ConflictsWith,
+                CustomGetter = item.CustomGetter,
+                CustomSetter = item.CustomSetter,
                 OnToggled = RefreshAll
             };
 
@@ -132,22 +241,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "future_lighting",
                 Category = "Lighting",
-                Title = "Future Is Bright Phase 3 (Realistic Lighting)",
-                Description = "Forces Roblox's highest-tier Future lighting technology for realistic shadows and reflections.",
-                Warning = "WARNING: Very high GPU & VRAM usage. May cause severe FPS drops or crashes on integrated graphics.",
+                Title = "Future Is Bright Phase 3",
+                Description = "Enables Roblox's highest-tier Future lighting for realistic shadows and specular reflections.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugForceFutureIsBrightPhase3", "True" } },
-                ConflictsWith = new[] { "FFlagDebugRenderForceTechnologyVoxel" }
+                ConflictsWith = new[] { "FFlagDebugForceFutureIsBrightPhase2", "FFlagDebugRenderForceTechnologyVoxel" }
+            });
+
+            AddUniqueOption(LightingOptions, new GraphicsOptionItem
+            {
+                Id = "shadowmap_lighting",
+                Category = "Lighting",
+                Title = "ShadowMap Lighting (Phase 2)",
+                Description = "Uses balanced ShadowMap lighting for crisp shadows with better performance than Future.",
+                Flags = new Dictionary<string, string> { { "FFlagDebugForceFutureIsBrightPhase2", "True" } },
+                ConflictsWith = new[] { "FFlagDebugForceFutureIsBrightPhase3", "FFlagDebugRenderForceTechnologyVoxel" }
             });
 
             AddUniqueOption(LightingOptions, new GraphicsOptionItem
             {
                 Id = "voxel_lighting",
                 Category = "Lighting",
-                Title = "Force Voxel Lighting (Classic / Lightweight)",
-                Description = "Forces lightweight Voxel lighting instead of ShadowMap or Future.",
-                Warning = "WARNING: Incompatible with Future Phase 3; reduces visual realism in modern games.",
+                Title = "Voxel Lighting",
+                Description = "Forces lightweight classic Voxel lighting for maximum frame rate.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugRenderForceTechnologyVoxel", "True" } },
-                ConflictsWith = new[] { "FFlagDebugForceFutureIsBrightPhase3" }
+                ConflictsWith = new[] { "FFlagDebugForceFutureIsBrightPhase3", "FFlagDebugForceFutureIsBrightPhase2" }
             });
 
             AddUniqueOption(LightingOptions, new GraphicsOptionItem
@@ -155,8 +272,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Id = "ultra_shadows",
                 Category = "Lighting",
                 Title = "Ultra Shadow Map Resolution (2048px)",
-                Description = "Increases dynamic shadow map resolution for sharper, cleaner shadows.",
-                Warning = "WARNING: Increases VRAM consumption significantly; may cause micro-stutters on <4GB GPUs.",
+                Description = "Increases dynamic shadow map resolution for sharper shadow edges.",
                 Flags = new Dictionary<string, string> { { "DFIntRenderShadowMapResolution", "2048" } },
                 ConflictsWith = new[] { "FIntRenderShadowIntensity" }
             });
@@ -167,7 +283,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Category = "Lighting",
                 Title = "Disable Dynamic Shadows",
                 Description = "Sets shadow intensity to 0 to eliminate shadow rendering overhead.",
-                Warning = "WARNING: Removes all dynamic shadows; games may look flat and less immersive.",
                 Flags = new Dictionary<string, string> { { "FIntRenderShadowIntensity", "0" } },
                 ConflictsWith = new[] { "DFIntRenderShadowMapResolution" }
             });
@@ -176,20 +291,18 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "disable_postfx",
                 Category = "Lighting",
-                Title = "Disable Post-Processing Effects (Bloom / Blur / SunRays)",
-                Description = "Turns off Roblox post-processing shaders for maximum clarity and lower GPU load.",
-                Warning = "WARNING: Disables atmospheric lighting effects; some horror or cinematic games may look broken.",
+                Title = "Disable Post-Processing Effects",
+                Description = "Disables Bloom, Blur, SunRays, and ColorCorrection shaders.",
                 Flags = new Dictionary<string, string> { { "FFlagDisablePostFx", "True" } }
             });
 
-            // Textures & Materials
+            // Textures, Materials & Environment
             AddUniqueOption(TextureOptions, new GraphicsOptionItem
             {
                 Id = "ultra_textures",
                 Category = "Textures",
-                Title = "Ultra Texture Quality Override (Level 3)",
+                Title = "Ultra Texture Quality (Level 3)",
                 Description = "Forces maximum texture resolution across all surfaces and avatars.",
-                Warning = "WARNING: High VRAM usage; can cause texture pop-in or crashes on low-memory systems.",
                 Flags = new Dictionary<string, string>
                 {
                     { "DFFlagTextureQualityOverrideEnabled", "True" },
@@ -199,11 +312,23 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             AddUniqueOption(TextureOptions, new GraphicsOptionItem
             {
+                Id = "low_textures",
+                Category = "Textures",
+                Title = "Low Texture Quality (Level 0)",
+                Description = "Forces lowest texture resolution to minimize VRAM and memory usage.",
+                Flags = new Dictionary<string, string>
+                {
+                    { "DFFlagTextureQualityOverrideEnabled", "True" },
+                    { "DFIntTextureQualityOverride", "0" }
+                }
+            });
+
+            AddUniqueOption(TextureOptions, new GraphicsOptionItem
+            {
                 Id = "pbr_2022_materials",
                 Category = "Textures",
-                Title = "Force 2022 PBR Materials",
+                Title = "2022 PBR Materials",
                 Description = "Enables modern physically-based rendering materials globally.",
-                Warning = "WARNING: Overrides classic game textures; may alter intended art style in older experiences.",
                 Flags = new Dictionary<string, string> { { "FFlagMaterialServiceUse2022Materials", "True" } }
             });
 
@@ -211,9 +336,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "sharp_mipmaps",
                 Category = "Textures",
-                Title = "Maximum Texture Sharpness (Zero MipMap Skip)",
+                Title = "Maximum Texture Sharpness",
                 Description = "Prevents Roblox from skipping high-detail texture mip levels at distance.",
-                Warning = "WARNING: Increases GPU memory bandwidth usage and may cause shimmering without MSAA.",
                 Flags = new Dictionary<string, string> { { "FIntDebugTextureManagerSkipMips", "0" } }
             });
 
@@ -221,9 +345,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "disable_grass",
                 Category = "Textures",
-                Title = "Disable Terrain Grass & Foliage",
-                Description = "Sets grass render distance to 0 for cleaner visibility and better FPS.",
-                Warning = "WARNING: Removes all animated terrain grass; may affect gameplay in stealth/bush games.",
+                Title = "Disable Terrain Grass",
+                Description = "Sets grass render distance to 0 for cleaner visibility and higher FPS.",
                 Flags = new Dictionary<string, string>
                 {
                     { "FIntFRMMinGrassDistance", "0" },
@@ -237,18 +360,16 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Category = "Textures",
                 Title = "Solid Gray Skybox",
                 Description = "Replaces complex skyboxes with a flat gray sky to reduce GPU fill-rate.",
-                Warning = "WARNING: Replaces all custom skies and day/night visuals with plain gray.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugSkyGray", "True" } }
             });
 
-            // Geometry, Fog & Visibility
+            // Geometry, Fog & Effects
             AddUniqueOption(GeometryOptions, new GraphicsOptionItem
             {
                 Id = "disable_fog",
                 Category = "Geometry",
                 Title = "Disable World Fog",
                 Description = "Removes distance fog so distant terrain and structures remain visible.",
-                Warning = "WARNING: May expose unfinished map edges and slightly reduce FPS in large open worlds.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugDisableFog", "True" } }
             });
 
@@ -257,8 +378,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Id = "max_mesh_lod",
                 Category = "Geometry",
                 Title = "Maximum Mesh Detail (Zero Pop-In)",
-                Description = "Sets CSG/Mesh LOD switching distances to 1000 so models stay high-poly at distance.",
-                Warning = "WARNING: Heavy CPU & GPU load in detailed maps; may cause frame drops.",
+                Description = "Sets mesh LOD switching distances to 1000 so models stay high-poly at distance.",
                 Flags = new Dictionary<string, string>
                 {
                     { "DFIntCSGLevelOfDetailSwitchingDistanceStatic", "3" },
@@ -271,11 +391,26 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
             AddUniqueOption(GeometryOptions, new GraphicsOptionItem
             {
+                Id = "potato_mesh_lod",
+                Category = "Geometry",
+                Title = "Lowest Mesh Detail (Performance)",
+                Description = "Sets mesh LOD switching distances to 0 to reduce polygon count.",
+                Flags = new Dictionary<string, string>
+                {
+                    { "DFIntCSGLevelOfDetailSwitchingDistanceStatic", "0" },
+                    { "DFIntCSGLevelOfDetailSwitchingDistance", "0" },
+                    { "DFIntCSGLevelOfDetailSwitchingDistanceL12", "0" },
+                    { "DFIntCSGLevelOfDetailSwitchingDistanceL23", "0" },
+                    { "DFIntCSGLevelOfDetailSwitchingDistanceL34", "0" }
+                }
+            });
+
+            AddUniqueOption(GeometryOptions, new GraphicsOptionItem
+            {
                 Id = "disable_particles",
                 Category = "Geometry",
                 Title = "Disable Particle Emitters",
-                Description = "Disables particle effects such as fire, smoke, sparkles, and explosions.",
-                Warning = "WARNING: Hides important visual combat or hazard cues in many games.",
+                Description = "Disables fire, smoke, sparkles, and ability particle effects.",
                 Flags = new Dictionary<string, string>
                 {
                     { "FFlagDebugDisableParticleEmitters", "True" },
@@ -287,20 +422,18 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "max_frm_quality",
                 Category = "Geometry",
-                Title = "Maximum Render Quality Override (Level 21)",
-                Description = "Forces Roblox's internal FRM quality level to maximum (21).",
-                Warning = "WARNING: Overrides in-game graphics slider and demands maximum GPU performance.",
+                Title = "Maximum Render Distance Override (Level 21)",
+                Description = "Forces internal FRM quality level to 21 for maximum draw distance.",
                 Flags = new Dictionary<string, string> { { "DFIntDebugFRMQualityLevelOverride", "21" } }
             });
 
-            // Renderer & Display Pipeline
+            // Renderer, Window & Display Pipeline
             AddUniqueOption(RendererOptions, new GraphicsOptionItem
             {
                 Id = "prefer_d3d11",
                 Category = "Renderer",
-                Title = "Force Direct3D 11 Renderer",
-                Description = "Uses Microsoft Direct3D 11 for best Windows stability and compatibility.",
-                Warning = "WARNING: Mutually exclusive with Vulkan. Recommended for most Windows GPUs.",
+                Title = "Prefer Direct3D 11 Renderer",
+                Description = "Uses Direct3D 11 for optimal Windows stability and compatibility.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugGraphicsPreferD3D11", "True" } },
                 ConflictsWith = new[] { "FFlagDebugGraphicsPreferVulkan" }
             });
@@ -309,9 +442,8 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "prefer_vulkan",
                 Category = "Renderer",
-                Title = "Force Vulkan Renderer (Experimental)",
-                Description = "Uses the Vulkan graphics API for potentially higher throughput on modern GPUs.",
-                Warning = "WARNING: Experimental on Windows; may cause black screens, artifacts, or crashes on older drivers.",
+                Title = "Prefer Vulkan Renderer",
+                Description = "Uses the Vulkan graphics API for modern GPUs.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugGraphicsPreferVulkan", "True" } },
                 ConflictsWith = new[] { "FFlagDebugGraphicsPreferD3D11" }
             });
@@ -321,8 +453,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 Id = "d3d11_flipmodel",
                 Category = "Renderer",
                 Title = "Direct3D 11 FlipModel Frame Pacing",
-                Description = "Keeps modern DXGI FlipModel enabled for lower input latency and smoother frame pacing.",
-                Warning = "WARNING: May cause minor screen tearing if VSync is disabled in your GPU driver.",
+                Description = "Keeps DXGI FlipModel enabled for lower input latency and smoother frames.",
                 Flags = new Dictionary<string, string> { { "FFlagDebugGraphicsDisableDirect3D11FlipModel", "False" } }
             });
 
@@ -330,57 +461,125 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 Id = "disable_dpi_scale",
                 Category = "Renderer",
-                Title = "Disable DPI Scaling (Native Crisp Resolution)",
-                Description = "Prevents Windows DPI scaling from blurring Roblox on high-resolution displays.",
-                Warning = "WARNING: In-game UI and text may appear very small on 4K or 1440p monitors.",
+                Title = "Disable DPI Scaling (Native Resolution)",
+                Description = "Prevents Windows DPI scaling from blurring Roblox on high-DPI screens.",
                 Flags = new Dictionary<string, string> { { "DFFlagDisableDPIScale", "True" } }
+            });
+
+            AddUniqueOption(RendererOptions, new GraphicsOptionItem
+            {
+                Id = "show_fps_counter",
+                Category = "Renderer",
+                Title = "Show Debug FPS Counter",
+                Description = "Displays Roblox's built-in FPS overlay in the top-left corner.",
+                Flags = new Dictionary<string, string> { { "FFlagDebugDisplayFPS", "True" } }
+            });
+
+            AddUniqueOption(RendererOptions, new GraphicsOptionItem
+            {
+                Id = "fake_borderless",
+                Category = "Renderer",
+                Title = "Borderless Fullscreen (Vulkan)",
+                Description = "Enables Fishstrap's borderless fullscreen mode when using Vulkan.",
+                CustomGetter = () => App.Settings.Prop.FakeBorderlessFullscreen,
+                CustomSetter = val => App.Settings.Prop.FakeBorderlessFullscreen = val
+            });
+
+            AddUniqueOption(RendererOptions, new GraphicsOptionItem
+            {
+                Id = "window_manipulation",
+                Category = "Renderer",
+                Title = "Window Manipulation Tweaks",
+                Description = "Enables Fishstrap window positioning and resizing enhancements.",
+                CustomGetter = () => App.Settings.Prop.EnableWindowManipulation,
+                CustomSetter = val => App.Settings.Prop.EnableWindowManipulation = val
             });
         }
 
-        private void ApplyProfile(string profileName, params string[] optionIds)
+        private void SetGraphicsToOne()
+        {
+            GraphicsQuality = 1;
+            App.Settings.Prop.UseFastFlagManager = true;
+            App.FastFlags.SetValue("DFIntDebugFRMQualityLevelOverride", "1");
+            RefreshAll();
+            StatusMessage = "Roblox Graphics Quality set to 1 in GlobalBasicSettings_13.xml and FRM override. Click Save to apply.";
+        }
+
+        private void SetGraphicsToTen()
+        {
+            GraphicsQuality = 10;
+            App.Settings.Prop.UseFastFlagManager = true;
+            App.FastFlags.SetValue("DFIntDebugFRMQualityLevelOverride", "21");
+            RefreshAll();
+            StatusMessage = "Roblox Graphics Quality set to 10 in GlobalBasicSettings_13.xml. Click Save to apply.";
+        }
+
+        private void ApplyProfile(string profileName, int qualityLevel, int fpsCap, string gbsMode, params string[] optionIds)
         {
             ResetAllGraphicsInternal();
             App.Settings.Prop.UseFastFlagManager = true;
+
+            GraphicsQuality = qualityLevel;
+            FramerateCap = fpsCap;
+            SelectedGraphicsMode = gbsMode;
 
             var idSet = new HashSet<string>(optionIds);
             foreach (var opt in _allOptions.Where(o => idSet.Contains(o.Id)))
                 opt.IsEnabled = true;
 
             RefreshAll();
-            StatusMessage = $"{profileName} applied without duplicate flags. Click Save to apply changes.";
+            StatusMessage = $"{profileName} applied (Quality {qualityLevel}/10, {fpsCap} FPS). Click Save to apply.";
         }
 
         private void ApplyUltraCinematic() => ApplyProfile(
-            "Ultra Cinematic Profile",
+            "Ultra Cinematic",
+            10, 144, "Direct3D 11",
             "future_lighting", "ultra_shadows", "ultra_textures", "pbr_2022_materials",
             "sharp_mipmaps", "max_mesh_lod", "max_frm_quality", "prefer_d3d11", "d3d11_flipmodel"
         );
 
         private void ApplyBalancedHD() => ApplyProfile(
-            "Balanced HD Profile",
-            "ultra_textures", "sharp_mipmaps", "prefer_d3d11", "d3d11_flipmodel", "disable_dpi_scale"
+            "Balanced HD",
+            7, 120, "Direct3D 11",
+            "shadowmap_lighting", "ultra_textures", "sharp_mipmaps", "prefer_d3d11", "d3d11_flipmodel", "disable_dpi_scale"
         );
 
         private void ApplyCompetitiveFPS() => ApplyProfile(
-            "Competitive / Max FPS Profile",
+            "Competitive / Max FPS",
+            3, 240, "Direct3D 11",
             "disable_shadows", "disable_postfx", "disable_grass", "disable_fog",
-            "prefer_d3d11", "d3d11_flipmodel", "disable_dpi_scale"
+            "prefer_d3d11", "d3d11_flipmodel", "disable_dpi_scale", "show_fps_counter"
+        );
+
+        private void ApplyPotatoLowEnd() => ApplyProfile(
+            "Potato / Low-End PC",
+            1, 60, "Direct3D 11",
+            "voxel_lighting", "disable_shadows", "disable_postfx", "low_textures",
+            "disable_grass", "gray_skybox", "potato_mesh_lod", "disable_particles", "prefer_d3d11"
         );
 
         private void ResetAllGraphicsInternal()
         {
             foreach (var opt in _allOptions)
             {
+                if (opt.CustomSetter is not null)
+                    continue;
+
                 foreach (var key in opt.Flags.Keys)
                     App.FastFlags.SetValue(key, null);
             }
+            App.FastFlags.SetValue("DFIntTaskSchedulerTargetFps", null);
+            App.FastFlags.SetValue("DFIntDebugFRMQualityLevelOverride", null);
         }
 
         private void ResetAllGraphics()
         {
             ResetAllGraphicsInternal();
+            GraphicsQuality = 2;
+            FramerateCap = 60;
+            SelectedGraphicsMode = "Automatic";
             RefreshAll();
-            StatusMessage = "All custom graphics flags cleared. Click Save to apply changes.";
+            StatusMessage = "All graphics settings and flags reset to defaults. Click Save to apply.";
         }
     }
 }
