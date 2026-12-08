@@ -61,6 +61,18 @@
             </WrapPanel>
         </ui:Card>
 
+        <TextBlock Text="AI Graphics Optimizer" FontSize="18" FontWeight="Medium" Margin="0,16,0,6" />
+        <ui:Card Padding="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBox Grid.Column="0" PlaceholderText="Tell AI what you want (e.g. 'best visuals at 144 FPS' or 'max FPS for low-end')" Text="{Binding AiPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="Ask AI &amp; Apply" Icon="Sparkle24" Appearance="Primary" IsEnabled="{Binding CanRunAi}" Command="{Binding RunAiGraphicsCommand}" />
+            </Grid>
+        </ui:Card>
+
         <TextBlock Text="Quality, FPS &amp; Anti-Aliasing" FontSize="18" FontWeight="Medium" Margin="0,16,0,4" />
 
         <controls:OptionControl Margin="0,8,0,0" Header="Graphics Quality Level (1–10)" Description="Sets Roblox's native SavedQualityLevel and GraphicsQualityLevel.">

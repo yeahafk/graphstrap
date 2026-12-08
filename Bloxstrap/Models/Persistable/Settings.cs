@@ -56,6 +56,7 @@ namespace Bloxstrap.Models.Persistable
         public bool EnableWindowManipulation { get; set; } = false;
         public bool FakeBorderlessFullscreen { get; set; } = false;
         public bool RobloxHighPriority { get; set; } = false;
+        public bool MultiInstanceLaunching { get; set; } = false;
         public bool EnableActivityTracking { get; set; } = true;
         public bool UseDiscordRichPresence { get; set; } = true;
         public DiscordRPCStatusDisplay RichPresenceStatusDisplayType { get; set; } = DiscordRPCStatusDisplay.Name;

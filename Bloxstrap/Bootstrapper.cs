@@ -337,6 +337,9 @@ namespace Bloxstrap
                         Frontend.ShowBalloonTip(Strings.Bootstrapper_ModificationsFailed_Title, Strings.Bootstrapper_ModificationsFailed_Message, ToolTipIcon.Warning);
                 }
 
+                if (_launchMode == LaunchMode.Player && App.Settings.Prop.MultiInstanceLaunching)
+                    Bloxstrap.Utility.MultiInstanceManager.EnsureHostRunning();
+
                 await StartRoblox();
             }
 

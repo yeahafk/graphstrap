@@ -54,6 +54,12 @@ namespace Bloxstrap
                 App.Logger.WriteLine(LOG_IDENT, "Opening settings");
                 LaunchSettings();
             }
+            else if (App.LaunchSettings.MultiInstanceFlag.Active)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Running multi-instance mutex host");
+                Bloxstrap.Utility.MultiInstanceManager.RunHost();
+                App.Terminate();
+            }
             else if (App.LaunchSettings.WatcherFlag.Active)
             {
                 App.Logger.WriteLine(LOG_IDENT, "Opening watcher");
@@ -233,7 +239,7 @@ namespace Bloxstrap
                 App.Terminate(ErrorCode.ERROR_FILE_NOT_FOUND);
             }
 
-            if (App.Settings.Prop.ConfirmLaunches && Utilities.IsRobloxRunning() && launchMode != LaunchMode.Studio)
+            if (!App.Settings.Prop.MultiInstanceLaunching && App.Settings.Prop.ConfirmLaunches && Utilities.IsRobloxRunning() && launchMode != LaunchMode.Studio)
             {
                 // this currently doesn't work very well since it relies on checking the existence of the singleton mutex
                 // which often hangs around for a few seconds after the window closes

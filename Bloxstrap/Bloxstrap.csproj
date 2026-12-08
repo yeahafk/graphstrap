@@ -91,6 +91,8 @@
       <_Parameter3>$(CommitHash)</_Parameter3>
       <_Parameter4>$(CommitRef)</_Parameter4>
     </AssemblyAttribute>
+    <AssemblyMetadata Include="GraphstrapAiProxyUrl" Value="$(AiProxyUrl)" />
+    <AssemblyMetadata Include="GraphstrapAiKey" Value="$(AiApiKey)" />
   </ItemGroup>
 
   <ItemGroup>

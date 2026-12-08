@@ -33,14 +33,28 @@
         </controls:OptionControl>
 
         <TextBlock Text="Optimize Roblox to Multifarm" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
+        <controls:OptionControl Margin="0,8,0,0"
+            Header="Allow Multiple Roblox Windows (Multi-Instance)"
+            Description="Keeps Roblox open when launching 2 or more game tabs/accounts simultaneously.">
+            <ui:ToggleSwitch IsChecked="{Binding MultiInstanceEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
         <ui:Card Margin="0,8,0,0" Padding="14">
             <StackPanel>
-                <TextBlock FontSize="13" TextWrapping="Wrap" Text="Reduce CPU, GPU, and RAM usage per Roblox client so you can run multiple accounts simultaneously." Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock FontSize="13" TextWrapping="Wrap" Text="Automatically enables Multi-Instance, lowers CPU/GPU/RAM usage per client, and locks GlobalBasicSettings so you can run 2+ accounts." Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
                     <ui:Button Content="Optimize Roblox to Multifarm" Icon="Flash24" Appearance="Primary" Margin="0,0,8,6" Command="{Binding OptimizeMultifarmCommand}" />
                     <ui:Button Content="Ultra Potato Multifarm (15 FPS)" Icon="BatterySaver24" Appearance="Secondary" Margin="0,0,8,6" Command="{Binding OptimizeUltraMultifarmCommand}" />
                     <ui:Button Content="Reset Multifarm" Icon="ArrowReset24" Appearance="Danger" Margin="0,0,8,6" Command="{Binding ResetMultifarmCommand}" />
                 </WrapPanel>
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Grid.Column="0" PlaceholderText="Ask AI for Multifarm / FastFlags (e.g. 'configure for 5 Roblox accounts')" Text="{Binding AiPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ui:Button Grid.Column="1" Margin="8,0,0,0" Content="Ask AI &amp; Apply" Icon="Sparkle24" Appearance="Secondary" IsEnabled="{Binding CanRunAi}" Command="{Binding RunAiMultifarmCommand}" />
+                </Grid>
                 <ui:InfoBar Margin="0,8,0,0" Padding="8" Severity="Success" Title="Multifarm" Message="{Binding MultifarmStatus}" IsOpen="True" IsClosable="False">
                     <ui:InfoBar.Style>
                         <Style TargetType="ui:InfoBar">

@@ -16,6 +16,8 @@ namespace Bloxstrap
 
         public LaunchFlag WatcherFlag               { get; } = new("watcher");
 
+        public LaunchFlag MultiInstanceFlag         { get; } = new("multiinstance");
+
         public LaunchFlag BackgroundUpdaterFlag     { get; } = new("backgroundupdater");
 
         public LaunchFlag QuietFlag                 { get; } = new("quiet");

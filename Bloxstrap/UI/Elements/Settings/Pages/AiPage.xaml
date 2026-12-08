@@ -1,0 +1,78 @@
+<ui:UiPage x:Class="Bloxstrap.UI.Elements.Settings.Pages.AiPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:viewmodels="clr-namespace:Bloxstrap.UI.ViewModels.Settings"
+      mc:Ignorable="d"
+      d:DataContext="{d:DesignInstance viewmodels:AiAssistantViewModel, IsDesignTimeCreatable=True}"
+      d:DesignHeight="1000" d:DesignWidth="800"
+      Title="AI Assistant"
+      Scrollable="True">
+    <StackPanel Margin="0,0,14,14">
+        <TextBlock Margin="0,0,0,4" Text="Ask Graphstrap AI to optimize your graphics, configure Multifarm multi-instance, or explain settings." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="Medium" Text="{Binding CredentialStatus}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+
+        <ui:InfoBar Margin="0,0,0,10" Padding="8" Severity="Success" Title="AI" Message="{Binding StatusMessage}" IsOpen="True" IsClosable="False">
+            <ui:InfoBar.Style>
+                <Style TargetType="ui:InfoBar">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasStatusMessage}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:InfoBar.Style>
+        </ui:InfoBar>
+
+        <TextBlock Text="Quick AI Actions" FontSize="18" FontWeight="Medium" Margin="0,0,0,8" />
+        <ui:Card Padding="14">
+            <WrapPanel Orientation="Horizontal">
+                <ui:Button Content="Optimize for Max Quality" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMaxQualityCommand}" />
+                <ui:Button Content="Optimize for Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMaxFpsCommand}" />
+                <ui:Button Content="Configure Multifarm" Icon="Apps24" Appearance="Secondary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickMultifarmCommand}" />
+                <ui:Button Content="Fix Lag &amp; Conflicts" Icon="Wrench24" Appearance="Secondary" Margin="0,0,8,8" IsEnabled="{Binding CanSend}" Command="{Binding QuickFixLagCommand}" />
+            </WrapPanel>
+        </ui:Card>
+
+        <TextBlock Text="Ask AI" FontSize="18" FontWeight="Medium" Margin="0,16,0,8" />
+        <ui:Card Padding="14">
+            <StackPanel>
+                <ui:TextBox PlaceholderText="e.g. Configure Roblox for 4 multifarm accounts on my PC, or best graphics at 144 FPS..." AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70" Text="{Binding PromptText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <ui:Button Content="Send to AI" Icon="Send24" Appearance="Primary" IsEnabled="{Binding CanSend}" Command="{Binding SendPromptCommand}" />
+                    <ui:Button Content="Apply AI Recommended Settings" Icon="Checkmark24" Appearance="Success" Margin="8,0,0,0" Command="{Binding ApplyPendingActionsCommand}">
+                        <ui:Button.Style>
+                            <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasPendingActions}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:Button.Style>
+                    </ui:Button>
+                </StackPanel>
+            </StackPanel>
+        </ui:Card>
+
+        <TextBlock Text="AI Response" FontSize="18" FontWeight="Medium" Margin="0,16,0,8" />
+        <ui:Card Padding="14">
+            <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding ResponseText, Mode=OneWay}" />
+        </ui:Card>
+
+        <ui:CardExpander Margin="0,16,0,0" Header="AI Connection Settings (Encrypted Local Key / Proxy URL)">
+            <StackPanel Margin="0,8,0,0">
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Enter a shared Proxy URL (recommended for public builds) or paste your own Gemini API key (encrypted locally on your PC)." />
+                <TextBlock Margin="0,10,0,4" FontSize="13" FontWeight="Medium" Text="Proxy URL (optional)" />
+                <ui:TextBox PlaceholderText="https://your-graphstrap-worker.workers.dev" Text="{Binding ProxyUrlInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,10,0,4" FontSize="13" FontWeight="Medium" Text="Gemini API Key (leave blank to keep existing key)" />
+                <ui:TextBox PlaceholderText="AQ.... or AIza..." Text="{Binding ApiKeyInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ui:Button Margin="0,12,0,0" Content="Save AI Connection" Appearance="Primary" Command="{Binding SaveCredentialsCommand}" />
+            </StackPanel>
+        </ui:CardExpander>
+    </StackPanel>
+</ui:UiPage>

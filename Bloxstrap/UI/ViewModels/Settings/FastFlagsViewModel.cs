@@ -1,6 +1,7 @@
 ﻿using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Bloxstrap.Enums.FlagPresets;
+using Bloxstrap.Utility;
 
 namespace Bloxstrap.UI.ViewModels.Settings
 {
@@ -25,6 +26,48 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ICommand OptimizeMultifarmCommand => new RelayCommand(() => ApplyMultifarmOptimization(ultra: false));
         public ICommand OptimizeUltraMultifarmCommand => new RelayCommand(() => ApplyMultifarmOptimization(ultra: true));
         public ICommand ResetMultifarmCommand => new RelayCommand(ResetMultifarmOptimization);
+        public ICommand RunAiMultifarmCommand => new RelayCommand(async () => await RunAiMultifarmAsync());
+
+        private string _aiPrompt = "";
+        public string AiPrompt
+        {
+            get => _aiPrompt;
+            set
+            {
+                _aiPrompt = value;
+                OnPropertyChanged(nameof(AiPrompt));
+            }
+        }
+
+        private bool _isAiBusy = false;
+        public bool IsAiBusy
+        {
+            get => _isAiBusy;
+            set
+            {
+                _isAiBusy = value;
+                OnPropertyChanged(nameof(IsAiBusy));
+                OnPropertyChanged(nameof(CanRunAi));
+            }
+        }
+
+        public bool CanRunAi => !IsAiBusy;
+
+        public bool MultiInstanceEnabled
+        {
+            get => App.Settings.Prop.MultiInstanceLaunching;
+            set
+            {
+                App.Settings.Prop.MultiInstanceLaunching = value;
+                if (value)
+                    App.Settings.Prop.ConfirmLaunches = false;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(MultiInstanceEnabled));
+                MultifarmStatus = value
+                    ? "Multi-Instance enabled & saved! Close any previously opened Roblox once, then launch 2+ windows."
+                    : "Multi-Instance disabled & saved.";
+            }
+        }
 
         public event EventHandler? RequestPageReloadEvent;
 
@@ -137,9 +180,36 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
         }
 
+        private async Task RunAiMultifarmAsync()
+        {
+            string prompt = string.IsNullOrWhiteSpace(AiPrompt)
+                ? "Configure Graphstrap for multifarming multiple Roblox accounts simultaneously with Multi-Instance enabled."
+                : AiPrompt;
+
+            IsAiBusy = true;
+            MultifarmStatus = "AI is optimizing Multifarm & FastFlags...";
+
+            var res = await AiService.AskAsync(prompt, "FastFlags & Multifarm");
+            if (res.Success && res.Actions is not null)
+            {
+                string applied = AiService.ApplyActions(res.Actions);
+                OnPropertyChanged(nameof(MultiInstanceEnabled));
+                OnPropertyChanged(nameof(UseFastFlagManager));
+                MultifarmStatus = $"AI applied ({applied}): {res.Message}";
+            }
+            else
+            {
+                MultifarmStatus = res.Message;
+            }
+
+            IsAiBusy = false;
+        }
+
         private void ApplyMultifarmOptimization(bool ultra)
         {
             App.Settings.Prop.UseFastFlagManager = true;
+            App.Settings.Prop.MultiInstanceLaunching = true;
+            App.Settings.Prop.ConfirmLaunches = false;
 
             foreach (var deniedKey in GraphicsViewModel.DeniedLegacyFlags)
                 App.FastFlags.SetValue(deniedKey, null);
@@ -184,9 +254,10 @@ namespace Bloxstrap.UI.ViewModels.Settings
             App.FastFlags.Save();
 
             OnPropertyChanged(nameof(UseFastFlagManager));
+            OnPropertyChanged(nameof(MultiInstanceEnabled));
             MultifarmStatus = ultra
-                ? "Ultra Potato Multifarm (15 FPS, locked GlobalBasicSettings) saved and applied!"
-                : "Optimize Roblox to Multifarm (30 FPS, locked GlobalBasicSettings) saved and applied!";
+                ? "Ultra Potato Multifarm (15 FPS + Multi-Instance ON) saved! Close any old Roblox once, then open 2+ windows."
+                : "Optimize Roblox to Multifarm (30 FPS + Multi-Instance ON) saved! Close any old Roblox once, then open 2+ windows.";
         }
 
         private void ResetMultifarmOptimization()
@@ -224,10 +295,13 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 App.GlobalSettings.Save();
             }
 
+            App.Settings.Prop.MultiInstanceLaunching = false;
+            App.Settings.Save();
             App.FastFlags.Save();
 
+            OnPropertyChanged(nameof(MultiInstanceEnabled));
             RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
-            MultifarmStatus = "Multifarm optimization cleared and saved.";
+            MultifarmStatus = "Multifarm optimization & Multi-Instance cleared and saved.";
         }
 
         public bool ResetConfiguration

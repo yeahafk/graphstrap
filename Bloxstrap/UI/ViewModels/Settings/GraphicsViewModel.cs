@@ -84,6 +84,33 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         private bool _suppressAutoSave = false;
 
+        private string _aiPrompt = "";
+        public string AiPrompt
+        {
+            get => _aiPrompt;
+            set
+            {
+                _aiPrompt = value;
+                OnPropertyChanged(nameof(AiPrompt));
+            }
+        }
+
+        private bool _isAiBusy = false;
+        public bool IsAiBusy
+        {
+            get => _isAiBusy;
+            set
+            {
+                _isAiBusy = value;
+                OnPropertyChanged(nameof(IsAiBusy));
+                OnPropertyChanged(nameof(CanRunAi));
+            }
+        }
+
+        public bool CanRunAi => !IsAiBusy;
+
+        public ICommand RunAiGraphicsCommand => new RelayCommand(async () => await RunAiGraphicsAsync());
+
         private string _statusMessage = "";
         public string StatusMessage
         {
@@ -109,6 +136,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ICommand ApplyGpuMaxQualityCommand => new RelayCommand(ApplyGpuMaxQuality);
         public ICommand ResetGpuTweaksCommand => new RelayCommand(ResetGpuTweaks);
         public ICommand ResetAllGraphicsCommand => new RelayCommand(ResetAllGraphics);
+
+        private async Task RunAiGraphicsAsync()
+        {
+            string prompt = string.IsNullOrWhiteSpace(AiPrompt)
+                ? "Analyze my GPU and configure optimal Roblox graphics and performance settings."
+                : AiPrompt;
+
+            IsAiBusy = true;
+            StatusMessage = "AI is analyzing your hardware and settings...";
+
+            var res = await AiService.AskAsync(prompt, "Graphics");
+            if (res.Success && res.Actions is not null)
+            {
+                string applied = AiService.ApplyActions(res.Actions);
+                RefreshFromState();
+                StatusMessage = $"AI applied changes ({applied}): {res.Message}";
+            }
+            else
+            {
+                StatusMessage = res.Message;
+            }
+
+            IsAiBusy = false;
+        }
 
         private readonly List<GraphicsOptionItem> _allOptions = new();
 
