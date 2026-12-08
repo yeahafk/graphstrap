@@ -8,17 +8,16 @@ namespace Bloxstrap.Utility
     {
         private const string PresetFileName = "UniShaders.ini";
         private const string EmbeddedResourceName = "Bloxstrap.Resources.UniShaders.ini";
-        private const string UnishadeExeUrl = "https://github.com/OMouta/Unishade/releases/download/v0.6.3/Unishade.exe";
-        private const string UnishadeUiDllUrl = "https://github.com/OMouta/Unishade/releases/download/v0.6.3/UnishadeUi.dll";
+        private const string UnishadeExeUrl = "https://github.com/OMouta/Unishade/releases/download/v0.7.0-beta.4/Unishade.exe";
         private const string EffectPackagesUrl = "https://raw.githubusercontent.com/crosire/reshade-shaders/list/EffectPackages.ini";
 
         private static string UnishadeDir => Path.Combine(Paths.Base, "Unishade");
         private static string UnishadeExePath => Path.Combine(UnishadeDir, "Unishade.exe");
-        private static string UnishadeUiDllPath => Path.Combine(UnishadeDir, "UnishadeUi.dll");
+        private static string UnishadeVersionMarker => Path.Combine(UnishadeDir, "unishade_0.7.0-beta.4.ok");
         private static string EffectsShadersDir => Path.Combine(UnishadeDir, "reshade-shaders", "Shaders");
 
         public static bool IsUnishadeInstalled =>
-            File.Exists(UnishadeExePath) && File.Exists(UnishadeUiDllPath);
+            File.Exists(UnishadeExePath) && File.Exists(UnishadeVersionMarker);
 
         public static bool AreEffectsInstalled =>
             Directory.Exists(EffectsShadersDir) &&
@@ -45,9 +44,16 @@ namespace Bloxstrap.Utility
 
                 if (!IsUnishadeInstalled)
                 {
-                    onProgress?.Invoke("Downloading Unishade overlay host (first time only)...");
+                    onProgress?.Invoke("Downloading Unishade v0.7.0 (built-in ReShade engine)...");
+                    StopUnishade();
+                    foreach (string legacy in new[] { "UnishadeUi.dll", "dxgi.dll" })
+                    {
+                        string p = Path.Combine(UnishadeDir, legacy);
+                        if (File.Exists(p))
+                            File.Delete(p);
+                    }
                     await DownloadFileAsync(UnishadeExeUrl, UnishadeExePath);
-                    await DownloadFileAsync(UnishadeUiDllUrl, UnishadeUiDllPath);
+                    File.WriteAllText(UnishadeVersionMarker, "0.7.0-beta.4");
                 }
 
                 if (!AreEffectsInstalled)
