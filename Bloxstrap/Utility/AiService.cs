@@ -9,6 +9,7 @@ namespace Bloxstrap.Utility
 {
     public class AiRecommendedActions
     {
+        // Graphics & Rendering
         public int? GraphicsQuality { get; set; }
         public int? FramerateCap { get; set; }
         public string? AntiAliasing { get; set; }
@@ -25,11 +26,37 @@ namespace Bloxstrap.Utility
         public bool? PauseVoxelizer { get; set; }
         public bool? MaxQuality { get; set; }
         public bool? Fullscreen { get; set; }
+        public bool? StartMaximized { get; set; }
         public bool? PerformanceStats { get; set; }
+        public bool? ReducedMotion { get; set; }
+        public bool? VignetteEnabled { get; set; }
+        public double? UiTransparency { get; set; }
+        public double? MouseSensitivity { get; set; }
         public bool? LockSettings { get; set; }
+        public bool? ResetAllGraphics { get; set; }
+
+        // System, Performance & Window
         public bool? HighCpuPriority { get; set; }
         public bool? MultiInstance { get; set; }
         public bool? ApplyGpuTweaks { get; set; }
+        public bool? FakeBorderlessFullscreen { get; set; }
+        public bool? WindowManipulation { get; set; }
+
+        // General Graphstrap & Roblox Behaviour Settings
+        public bool? UseFastFlagManager { get; set; }
+        public bool? ConfirmLaunches { get; set; }
+        public bool? BackgroundUpdates { get; set; }
+        public bool? EnableActivityTracking { get; set; }
+        public bool? UseDiscordRichPresence { get; set; }
+        public bool? ShowServerDetails { get; set; }
+        public bool? UseDisableAppPatch { get; set; }
+        public bool? EnableBetterMatchmaking { get; set; }
+        public bool? ForceRobloxLanguage { get; set; }
+        public bool? WpfSoftwareRender { get; set; }
+        public string? Theme { get; set; }
+        public string? RobloxTheme { get; set; }
+        public string? Channel { get; set; }
+        public Dictionary<string, string?>? CustomFastFlags { get; set; }
     }
 
     public record AiResponseResult(bool Success, string Message, AiRecommendedActions? Actions, string RawError = "");
@@ -169,46 +196,49 @@ namespace Bloxstrap.Utility
 
         public static string BuildSystemContext()
         {
-            var gpus = GpuOptimizer.DetectGpus();
-            string gpuText = gpus.Names.Count > 0 ? string.Join(", ", gpus.Names) : "Unknown";
+            var hw = HardwareMonitorInfo.GetSnapshot();
+            string gpuText = hw.GpuInfo.Names.Count > 0 ? string.Join(", ", hw.GpuInfo.Names) : "Unknown";
             string quality = App.GlobalSettings.GetUserSetting("token", "SavedQualityLevel") ?? "2";
             string fpsCap = App.GlobalSettings.GetUserSetting("int", "FramerateCap") ?? "60";
 
             return
-                "You are the built-in AI assistant inside Graphstrap (a Windows Roblox bootstrapper forked from Fishstrap/Bloxstrap, focused on graphics, performance, and multi-instance multifarm).\n" +
-                "Respond concisely in the same language the user writes in (Spanish or English).\n\n" +
-                "User Hardware & Current Graphstrap State:\n" +
+                "You are the built-in AI assistant inside Graphstrap (a Windows Roblox bootstrapper forked from Fishstrap/Bloxstrap, focused on graphics, performance, general configuration, and multi-instance multifarm).\n" +
+                "Respond concisely in the same language the user writes in (Spanish or English).\n" +
+                "Always evaluate whether the user's hardware (GPU, RAM, CPU threads) and Monitor Refresh Rate (Hz) / Resolution can actually run what they ask for (e.g. matching framerateCap to monitor Hz or higher for competitive play, and warning if 4K + Ultra or high MSAA may bottleneck a weak GPU/RAM).\n\n" +
+                "User Hardware, Monitor & Current Graphstrap State:\n" +
+                $"- Primary Monitor: {hw.Width}x{hw.Height} @ {hw.RefreshRateHz}Hz\n" +
+                $"- System RAM: {hw.TotalRamGb:F1} GB\n" +
+                $"- Logical CPU Threads: {hw.CpuThreads}\n" +
                 $"- GPU(s): {gpuText}\n" +
-                $"- Logical CPU Threads: {Environment.ProcessorCount}\n" +
                 $"- OS: {Environment.OSVersion}\n" +
                 $"- Current Quality Level: {quality}/10\n" +
                 $"- Current FPS Cap: {fpsCap}\n" +
+                $"- Fullscreen / StartMaximized: {App.GlobalSettings.GetUserSetting("bool", "Fullscreen") ?? "false"} / {App.GlobalSettings.GetUserSetting("bool", "StartMaximized") ?? "false"}\n" +
                 $"- Multi-Instance Mode: {App.Settings.Prop.MultiInstanceLaunching}\n" +
                 $"- High CPU Priority: {App.Settings.Prop.RobloxHighPriority}\n" +
+                $"- Theme / RobloxTheme / Channel: {App.Settings.Prop.Theme} / {App.Settings.Prop.RobloxTheme} / {App.Settings.Prop.Channel}\n" +
+                $"- ActivityTracking / DiscordRPC / ServerDetails / BetterMatchmaking: {App.Settings.Prop.EnableActivityTracking} / {App.Settings.Prop.UseDiscordRichPresence} / {App.Settings.Prop.ShowServerDetails} / {App.Settings.Prop.EnableBetterMatchmaking}\n" +
+                $"- ConfirmLaunches / BackgroundUpdates / FastFlagManager / DisableAppPatch: {App.Settings.Prop.ConfirmLaunches} / {App.Settings.Prop.BackgroundUpdatesEnabled} / {App.Settings.Prop.UseFastFlagManager} / {App.Settings.Prop.UseDisableAppPatch}\n" +
                 $"- Current FastFlags: {JsonSerializer.Serialize(App.FastFlags.Prop)}\n\n" +
-                "IMPORTANT: Roblox enforces a strict FastFlag Allowlist. ONLY recommend or set verified working options from this schema:\n" +
+                "IMPORTANT: You can change ALL graphics, display, and general Graphstrap settings using this schema (never invent blocked FastFlags outside Roblox's 0.749 allowlist):\n" +
                 "- graphicsQuality: integer 1..10\n" +
-                "- framerateCap: integer 15..240\n" +
-                "- antiAliasing: one of [\"Automatic (Default)\", \"1x (Minimal)\", \"2x MSAA\", \"4x MSAA (Smooth)\", \"8x MSAA (Ultra Sharp)\"]\n" +
-                "- textureQuality: one of [\"Automatic\", \"Low (Best FPS)\", \"Medium\", \"High\", \"Ultra (Sharpest)\"]\n" +
-                "- meshDetail: one of [\"Automatic\", \"Low (Best FPS)\", \"Balanced\", \"Maximum (No Pop-In)\"]\n" +
-                "- grassDistance: one of [\"Automatic\", \"Hidden (Best FPS)\", \"Short (100)\", \"Extended (300)\"]\n" +
-                "- graphicsApi: one of [\"Automatic\", \"Direct3D 11\", \"Vulkan\", \"OpenGL\"]\n" +
-                "- optimizationMode: one of [\"Quality\", \"Efficiency (Performance)\"]\n" +
-                "- frmQualityOverride: integer 1..21 (optional, 1=lowest render distance, 21=max)\n" +
-                "- disableDpiScale: boolean\n" +
-                "- altEnterFullscreen: boolean\n" +
-                "- stillGrass: boolean\n" +
-                "- graySkybox: boolean\n" +
-                "- pauseVoxelizer: boolean\n" +
-                "- maxQuality: boolean\n" +
-                "- fullscreen: boolean\n" +
-                "- performanceStats: boolean\n" +
-                "- lockSettings: boolean (locks GlobalBasicSettings_13.xml read-only so Roblox keeps settings)\n" +
-                "- highCpuPriority: boolean\n" +
-                "- multiInstance: boolean (enables ROBLOX_singletonMutex/Event multi-instance so 2+ Roblox tabs don't close)\n" +
-                "- applyGpuTweaks: boolean (Windows High-Performance GPU, Disable Fullscreen Optimizations, Game Mode, NVIDIA/AMD registry tweaks)\n\n" +
-                "When the user asks to optimize, tune, fix lag, configure multifarm, or change graphics/settings, include at the end of your reply a single valid JSON block wrapped strictly in <graphstrap_actions>...</graphstrap_actions> containing ONLY the properties to change (use camelCase property names). Never invent blocked FastFlags.";
+                "- framerateCap: integer 15..240 (match monitor Hz or requested FPS)\n" +
+                "- antiAliasing: [\"Automatic (Default)\", \"1x (Minimal)\", \"2x MSAA\", \"4x MSAA (Smooth)\", \"8x MSAA (Ultra Sharp)\"]\n" +
+                "- textureQuality: [\"Automatic\", \"Low (Best FPS)\", \"Medium\", \"High\", \"Ultra (Sharpest)\"]\n" +
+                "- meshDetail: [\"Automatic\", \"Low (Best FPS)\", \"Balanced\", \"Maximum (No Pop-In)\"]\n" +
+                "- grassDistance: [\"Automatic\", \"Hidden (Best FPS)\", \"Short (100)\", \"Extended (300)\"]\n" +
+                "- graphicsApi: [\"Automatic\", \"Direct3D 11\", \"Vulkan\", \"OpenGL\"]\n" +
+                "- optimizationMode: [\"Quality\", \"Efficiency (Performance)\"]\n" +
+                "- frmQualityOverride: integer 1..21\n" +
+                "- disableDpiScale, altEnterFullscreen, stillGrass, graySkybox, pauseVoxelizer: booleans\n" +
+                "- maxQuality, fullscreen, startMaximized, performanceStats, reducedMotion, vignetteEnabled: booleans\n" +
+                "- uiTransparency: number 0.0..1.0 | mouseSensitivity: number 0.1..5.0\n" +
+                "- lockSettings: boolean (locks GlobalBasicSettings_13.xml read-only) | resetAllGraphics: boolean\n" +
+                "- highCpuPriority, multiInstance, applyGpuTweaks, fakeBorderlessFullscreen, windowManipulation: booleans\n" +
+                "- useFastFlagManager, confirmLaunches, backgroundUpdates, enableActivityTracking, useDiscordRichPresence, showServerDetails, useDisableAppPatch, enableBetterMatchmaking, forceRobloxLanguage, wpfSoftwareRender: booleans\n" +
+                "- theme: [\"Default\", \"Dark\", \"Light\"] | robloxTheme: [\"Default\", \"Dark\", \"Light\"] | channel: string (e.g. \"production\")\n" +
+                "- customFastFlags: object { \"FlagName\": \"Value\" } (set value to null to remove; never use blocked legacy flags)\n\n" +
+                "When the user asks to optimize, tune, check hardware/Hz compatibility, fix lag, configure multifarm, or change ANY graphics or general settings, include at the end of your reply a single valid JSON block wrapped strictly in <graphstrap_actions>...</graphstrap_actions> containing ONLY the properties to change (use camelCase property names).";
         }
 
         public static async Task<AiResponseResult> AskAsync(string userPrompt, string scopeHint = "General")
@@ -483,10 +513,75 @@ namespace Bloxstrap.Utility
                 applied.Add($"Fullscreen={fs}");
             }
 
+            if (actions.ResetAllGraphics == true)
+            {
+                if (App.GlobalSettings.Loaded)
+                    App.GlobalSettings.SetReadOnly(false);
+
+                string[] flagsToClear = new[]
+                {
+                    "FIntDebugForceMSAASamples",
+                    "DFFlagTextureQualityOverrideEnabled",
+                    "DFIntTextureQualityOverride",
+                    "DFIntCSGLevelOfDetailSwitchingDistance",
+                    "DFIntCSGLevelOfDetailSwitchingDistanceL12",
+                    "DFIntCSGLevelOfDetailSwitchingDistanceL23",
+                    "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+                    "FIntFRMMinGrassDistance",
+                    "FIntFRMMaxGrassDistance",
+                    "FIntGrassMovementReducedMotionFactor",
+                    "FFlagDebugSkyGray",
+                    "DFFlagDebugPauseVoxelizer",
+                    "DFIntDebugFRMQualityLevelOverride",
+                    "DFFlagDisableDPIScale",
+                    "FFlagHandleAltEnterFullscreenManually",
+                    "FFlagDebugGraphicsPreferD3D11",
+                    "FFlagDebugGraphicsPreferVulkan",
+                    "FFlagDebugGraphicsPreferOpenGL"
+                };
+                foreach (var f in flagsToClear)
+                    App.FastFlags.SetValue(f, null);
+
+                GpuOptimizer.ResetGpuTweaks();
+                applied.Add("ResetGraphics=Done");
+            }
+
+            if (actions.StartMaximized is bool sm)
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "StartMaximized", sm ? "true" : "false");
+                applied.Add($"StartMaximized={sm}");
+            }
+
             if (actions.PerformanceStats is bool ps)
             {
                 App.GlobalSettings.SetOrCreateUserSetting("bool", "PerformanceStatsVisible", ps ? "true" : "false");
                 applied.Add($"PerfStats={ps}");
+            }
+
+            if (actions.ReducedMotion is bool rm)
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "ReducedMotion", rm ? "true" : "false");
+                applied.Add($"ReducedMotion={rm}");
+            }
+
+            if (actions.VignetteEnabled is bool vig)
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "VignetteEnabled", vig ? "true" : "false");
+                applied.Add($"Vignette={vig}");
+            }
+
+            if (actions.UiTransparency is double uiTrans)
+            {
+                double clamped = Math.Round(Math.Clamp(uiTrans, 0.0, 1.0), 2);
+                App.GlobalSettings.SetOrCreateUserSetting("float", "PreferredTransparency", clamped.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                applied.Add($"UiTransparency={clamped}");
+            }
+
+            if (actions.MouseSensitivity is double sens)
+            {
+                double clamped = Math.Round(Math.Clamp(sens, 0.1, 5.0), 2);
+                App.GlobalSettings.SetOrCreateUserSetting("float", "MouseSensitivity", clamped.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                applied.Add($"Sensitivity={clamped}");
             }
 
             if (actions.HighCpuPriority is bool hp)
@@ -500,6 +595,114 @@ namespace Bloxstrap.Utility
                 App.Settings.Prop.MultiInstanceLaunching = mi;
                 if (mi) App.Settings.Prop.ConfirmLaunches = false;
                 applied.Add($"MultiInstance={mi}");
+            }
+
+            if (actions.FakeBorderlessFullscreen is bool fbf)
+            {
+                App.Settings.Prop.FakeBorderlessFullscreen = fbf;
+                applied.Add($"BorderlessFullscreen={fbf}");
+            }
+
+            if (actions.WindowManipulation is bool wm)
+            {
+                App.Settings.Prop.EnableWindowManipulation = wm;
+                applied.Add($"WindowManipulation={wm}");
+            }
+
+            if (actions.UseFastFlagManager is bool uff)
+            {
+                App.Settings.Prop.UseFastFlagManager = uff;
+                applied.Add($"FastFlagManager={uff}");
+            }
+
+            if (actions.ConfirmLaunches is bool cl)
+            {
+                App.Settings.Prop.ConfirmLaunches = cl;
+                applied.Add($"ConfirmLaunches={cl}");
+            }
+
+            if (actions.BackgroundUpdates is bool bu)
+            {
+                App.Settings.Prop.BackgroundUpdatesEnabled = bu;
+                applied.Add($"BackgroundUpdates={bu}");
+            }
+
+            if (actions.EnableActivityTracking is bool at)
+            {
+                App.Settings.Prop.EnableActivityTracking = at;
+                applied.Add($"ActivityTracking={at}");
+            }
+
+            if (actions.UseDiscordRichPresence is bool drp)
+            {
+                App.Settings.Prop.UseDiscordRichPresence = drp;
+                applied.Add($"DiscordRPC={drp}");
+            }
+
+            if (actions.ShowServerDetails is bool ssd)
+            {
+                App.Settings.Prop.ShowServerDetails = ssd;
+                applied.Add($"ServerDetails={ssd}");
+            }
+
+            if (actions.UseDisableAppPatch is bool dap)
+            {
+                App.Settings.Prop.UseDisableAppPatch = dap;
+                applied.Add($"DisableAppPatch={dap}");
+            }
+
+            if (actions.EnableBetterMatchmaking is bool bm)
+            {
+                App.Settings.Prop.EnableBetterMatchmaking = bm;
+                applied.Add($"BetterMatchmaking={bm}");
+            }
+
+            if (actions.ForceRobloxLanguage is bool frl)
+            {
+                App.Settings.Prop.ForceRobloxLanguage = frl;
+                applied.Add($"ForceLanguage={frl}");
+            }
+
+            if (actions.WpfSoftwareRender is bool wsr)
+            {
+                App.Settings.Prop.WPFSoftwareRender = wsr;
+                applied.Add($"SoftwareRender={wsr}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(actions.Theme) && Enum.TryParse<Theme>(actions.Theme, true, out var parsedTheme))
+            {
+                App.Settings.Prop.Theme = parsedTheme;
+                applied.Add($"Theme={parsedTheme}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(actions.RobloxTheme) && Enum.TryParse<RobloxTheme>(actions.RobloxTheme, true, out var parsedRTheme))
+            {
+                App.Settings.Prop.RobloxTheme = parsedRTheme;
+                applied.Add($"RobloxTheme={parsedRTheme}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(actions.Channel))
+            {
+                App.Settings.Prop.Channel = actions.Channel.Trim();
+                applied.Add($"Channel={App.Settings.Prop.Channel}");
+            }
+
+            if (actions.CustomFastFlags is { Count: > 0 })
+            {
+                foreach (var kv in actions.CustomFastFlags)
+                {
+                    if (string.IsNullOrWhiteSpace(kv.Key))
+                        continue;
+
+                    if (GraphicsViewModel.DeniedLegacyFlags.Contains(kv.Key, StringComparer.OrdinalIgnoreCase))
+                        continue;
+
+                    if (kv.Value is not null)
+                        App.Settings.Prop.UseFastFlagManager = true;
+
+                    App.FastFlags.SetValue(kv.Key.Trim(), kv.Value);
+                    applied.Add($"Flag:{kv.Key}={kv.Value ?? "removed"}");
+                }
             }
 
             if (actions.LockSettings is bool lk && App.GlobalSettings.Loaded)

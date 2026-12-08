@@ -167,18 +167,12 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             get
             {
-                var info = GpuOptimizer.DetectGpus();
-                if (info.Names.Count == 0)
-                    return "Detected GPU: Generic display adapter";
+                var hw = HardwareMonitorInfo.GetSnapshot();
+                string gpuNames = hw.GpuInfo.Names.Count > 0
+                    ? string.Join(", ", hw.GpuInfo.Names)
+                    : "Generic display adapter";
 
-                string tags = (info.HasNvidia, info.HasAmd) switch
-                {
-                    (true, true) => "NVIDIA + AMD supported",
-                    (true, false) => "NVIDIA supported",
-                    (false, true) => "AMD supported",
-                    _ => "Windows GPU tweaks supported"
-                };
-                return $"Detected GPU: {string.Join(", ", info.Names)} ({tags})";
+                return $"GPU: {gpuNames} | Monitor: {hw.Width}x{hw.Height} @ {hw.RefreshRateHz}Hz | RAM: {hw.TotalRamGb:F0} GB | CPU: {hw.CpuThreads} threads";
             }
         }
 
