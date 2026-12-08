@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net.Http;
 using System.Reflection;
 
@@ -9,6 +10,7 @@ namespace Bloxstrap.Utility
         private const string EmbeddedResourceName = "Bloxstrap.Resources.UniShaders.ini";
         private const string UnishadeExeUrl = "https://github.com/OMouta/Unishade/releases/download/v0.6.3/Unishade.exe";
         private const string UnishadeUiDllUrl = "https://github.com/OMouta/Unishade/releases/download/v0.6.3/UnishadeUi.dll";
+        private const string EffectPackagesUrl = "https://raw.githubusercontent.com/crosire/reshade-shaders/list/EffectPackages.ini";
 
         private static string UnishadeDir => Path.Combine(Paths.Base, "Unishade");
         private static string UnishadeExePath => Path.Combine(UnishadeDir, "Unishade.exe");
@@ -17,6 +19,10 @@ namespace Bloxstrap.Utility
 
         public static bool IsUnishadeInstalled =>
             File.Exists(UnishadeExePath) && File.Exists(UnishadeUiDllPath);
+
+        public static bool AreEffectsInstalled =>
+            Directory.Exists(EffectsShadersDir) &&
+            Directory.EnumerateFiles(EffectsShadersDir, "*.fx", SearchOption.AllDirectories).Any();
 
         public static bool IsUnishadeRunning =>
             Utilities.GetProcessesSafe().Any(p => p.ProcessName.Equals("Unishade", StringComparison.OrdinalIgnoreCase));
@@ -44,17 +50,21 @@ namespace Bloxstrap.Utility
                     await DownloadFileAsync(UnishadeUiDllUrl, UnishadeUiDllPath);
                 }
 
-                WriteGamesIni(enabled: true);
-                WritePresetAndConfig();
-
-                if (!Directory.Exists(EffectsShadersDir))
+                if (!AreEffectsInstalled)
                 {
-                    onProgress?.Invoke("Downloading ReShade .fx shaders for UniShaders.ini (first time only)...");
-                    await RunInstallEffectsAsync();
+                    onProgress?.Invoke("Downloading ReShade .fx shader packages (first time only)...");
+                    await InstallAllEffectsAsync(onProgress);
                 }
 
+                WriteGamesIni(enabled: true);
+                WritePresetAndConfig();
                 EnsureRunning();
-                return "Shaders turned ON! Unishade is active with UniShaders.ini (press Home in Roblox to open the shader menu).";
+
+                int fxCount = Directory.Exists(EffectsShadersDir)
+                    ? Directory.GetFiles(EffectsShadersDir, "*.fx", SearchOption.AllDirectories).Length
+                    : 0;
+
+                return $"Shaders turned ON! {fxCount} ReShade .fx shaders installed and Unishade is running with UniShaders.ini (press Home in Roblox to open the menu).";
             }
             catch (Exception ex)
             {
@@ -65,10 +75,7 @@ namespace Bloxstrap.Utility
 
         public static void EnsureRunningIfEnabled()
         {
-            if (!App.Settings.Prop.ShadersEnabled)
-                return;
-
-            if (!IsUnishadeInstalled)
+            if (!App.Settings.Prop.ShadersEnabled || !IsUnishadeInstalled)
                 return;
 
             WriteGamesIni(enabled: true);
@@ -117,19 +124,130 @@ namespace Bloxstrap.Utility
             File.Move(tempPath, destPath, true);
         }
 
-        private static async Task RunInstallEffectsAsync()
+        private static async Task InstallAllEffectsAsync(Action<string>? onProgress)
         {
-            using var proc = Process.Start(new ProcessStartInfo
+            string iniText = await App.HttpClient.GetStringAsync(EffectPackagesUrl);
+            var packages = ParseEffectPackages(iniText);
+            if (packages.Count == 0)
+                throw new InvalidOperationException("EffectPackages.ini returned no shader packages.");
+
+            Directory.CreateDirectory(EffectsShadersDir);
+            Directory.CreateDirectory(Path.Combine(UnishadeDir, "reshade-shaders", "Textures"));
+
+            int done = 0;
+            using var gate = new SemaphoreSlim(4);
+            var tasks = packages.Select(async pkg =>
             {
-                FileName = UnishadeExePath,
-                Arguments = "--install-effects",
-                WorkingDirectory = UnishadeDir,
-                CreateNoWindow = true,
-                UseShellExecute = false
+                await gate.WaitAsync();
+                try
+                {
+                    using var stream = await App.HttpClient.GetStreamAsync(pkg.DownloadUrl);
+                    using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+
+                    string shaderDest = ResolveRelativePath(pkg.InstallPath, EffectsShadersDir);
+                    string texDest = ResolveRelativePath(pkg.TextureInstallPath, Path.Combine(UnishadeDir, "reshade-shaders", "Textures"));
+
+                    foreach (var entry in archive.Entries)
+                    {
+                        if (string.IsNullOrEmpty(entry.Name))
+                            continue;
+
+                        string normalized = entry.FullName.Replace('\\', '/');
+                        string? subPath = null;
+                        string? baseDest = null;
+
+                        int shadersIdx = normalized.IndexOf("/Shaders/", StringComparison.OrdinalIgnoreCase);
+                        int texIdx = normalized.IndexOf("/Textures/", StringComparison.OrdinalIgnoreCase);
+
+                        if (shadersIdx >= 0)
+                        {
+                            subPath = normalized[(shadersIdx + "/Shaders/".Length)..];
+                            baseDest = shaderDest;
+                        }
+                        else if (texIdx >= 0)
+                        {
+                            subPath = normalized[(texIdx + "/Textures/".Length)..];
+                            baseDest = texDest;
+                        }
+                        else if (entry.Name.EndsWith(".fx", StringComparison.OrdinalIgnoreCase) ||
+                                 entry.Name.EndsWith(".fxh", StringComparison.OrdinalIgnoreCase))
+                        {
+                            subPath = entry.Name;
+                            baseDest = shaderDest;
+                        }
+
+                        if (subPath is null || baseDest is null)
+                            continue;
+
+                        string fullOut = Path.GetFullPath(Path.Combine(baseDest, subPath));
+                        if (!fullOut.StartsWith(Path.GetFullPath(UnishadeDir), StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        Directory.CreateDirectory(Path.GetDirectoryName(fullOut)!);
+                        using var entryStream = entry.Open();
+                        await using var outFs = new FileStream(fullOut, FileMode.Create, FileAccess.Write, FileShare.None);
+                        await entryStream.CopyToAsync(outFs);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteLine("ShaderManager::InstallAllEffectsAsync", $"Skipped {pkg.Name}: {ex.Message}");
+                }
+                finally
+                {
+                    int current = Interlocked.Increment(ref done);
+                    onProgress?.Invoke($"Installing ReShade shaders ({current}/{packages.Count}): {pkg.Name}...");
+                    gate.Release();
+                }
             });
 
-            if (proc is not null)
-                await proc.WaitForExitAsync();
+            await Task.WhenAll(tasks);
+        }
+
+        private static string ResolveRelativePath(string? iniRelPath, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(iniRelPath))
+                return fallback;
+
+            string cleaned = iniRelPath.Trim().TrimStart('.', '\\', '/');
+            return Path.GetFullPath(Path.Combine(UnishadeDir, cleaned));
+        }
+
+        private record EffectPackage(string Name, string DownloadUrl, string? InstallPath, string? TextureInstallPath);
+
+        private static List<EffectPackage> ParseEffectPackages(string text)
+        {
+            var list = new List<EffectPackage>();
+            string? name = null, url = null, install = null, texInstall = null;
+
+            void Flush()
+            {
+                if (!string.IsNullOrWhiteSpace(url))
+                    list.Add(new EffectPackage(name ?? "Package", url, install, texInstall));
+                name = url = install = texInstall = null;
+            }
+
+            foreach (string rawLine in text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
+            {
+                string line = rawLine.Trim();
+                if (line.StartsWith('[') && line.EndsWith(']'))
+                {
+                    Flush();
+                    continue;
+                }
+                int eq = line.IndexOf('=');
+                if (eq <= 0)
+                    continue;
+
+                string k = line[..eq].Trim();
+                string v = line[(eq + 1)..].Trim();
+                if (k.Equals("PackageName", StringComparison.OrdinalIgnoreCase)) name = v;
+                else if (k.Equals("DownloadUrl", StringComparison.OrdinalIgnoreCase)) url = v;
+                else if (k.Equals("InstallPath", StringComparison.OrdinalIgnoreCase)) install = v;
+                else if (k.Equals("TextureInstallPath", StringComparison.OrdinalIgnoreCase)) texInstall = v;
+            }
+            Flush();
+            return list;
         }
 
         private static void WriteGamesIni(bool enabled)
@@ -174,6 +292,8 @@ namespace Bloxstrap.Utility
             string iniPath = Path.Combine(UnishadeDir, "Unishade.ini");
             var lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : new List<string>();
             SetIniKey(lines, "GENERAL", "PresetPath", $"presets/{PresetFileName}");
+            SetIniKey(lines, "GENERAL", "EffectSearchPaths", @"reshade-shaders\Shaders\**");
+            SetIniKey(lines, "GENERAL", "TextureSearchPaths", @"reshade-shaders\Textures\**");
             SetIniKey(lines, "GAMEPRESETS", "Roblox", $"presets/Roblox/{PresetFileName}");
             File.WriteAllLines(iniPath, lines);
         }

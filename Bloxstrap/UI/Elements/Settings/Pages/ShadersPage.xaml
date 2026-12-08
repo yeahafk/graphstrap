@@ -12,9 +12,17 @@
       Title="Shaders"
       Scrollable="True">
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Margin="0,0,0,10" Text="Toggle custom UniShaders preset on or off for Roblox." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Margin="0,0,0,10" Text="Automatically installs Unishade + all ReShade .fx shaders on first switch On, and applies UniShaders.ini to Roblox." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
-        <controls:OptionControl Header="UniShaders" Description="Turns the included UniShaders.ini ReShade preset On or Off (uses Unishade overlay so Hyperion doesn't block it).">
+        <Border Margin="0,0,0,12" Padding="12" CornerRadius="8" Background="{DynamicResource AiResponseCardBackground}" BorderBrush="{DynamicResource AiResponseCardBorder}" BorderThickness="1">
+            <StackPanel>
+                <TextBlock Text="PC Shader Compatibility" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AiResponseCardTitle}" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding CompatibilityVerdict}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="{Binding HardwareSummary}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <controls:OptionControl Header="UniShaders" Description="Turns the included UniShaders.ini ReShade preset On or Off (automatically downloads everything needed).">
             <ui:ToggleSwitch IsChecked="{Binding ShadersEnabled, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" />
         </controls:OptionControl>
 
