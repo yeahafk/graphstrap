@@ -1221,7 +1221,7 @@ Graphstrap จะติดตั้งไว้ที่ "{1}"</value>
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>กำหนดค่าเกี่ยวกับตัวเลือกที่เกี่ยวข้องกับพฤติกรรมของ Graphstrap เอง</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>เปิดใช้งานการส่งข้อมูลวิเคราะห์</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

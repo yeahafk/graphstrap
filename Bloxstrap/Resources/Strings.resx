@@ -1376,19 +1376,19 @@ Would you like to switch your preferred channel to {0}?</value>
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Configure options related to Graphstrap's behaviour itself.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Enable sending of analytics to Graphstrap</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">
     <value>It's anonymous and nothing evil, promise. For insight on what Graphstrap collects and why, see Graphstrap's [privacy policy]({0}).</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.Title" xml:space="preserve">
     <value>Export diagnostic data</value>
   </data>
   <data name="Menu.Graphstrap.ExportData.Description" xml:space="preserve">
     <value>Gather information that can be uploaded online to troubleshoot a problem you're having.</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.ExportConfig" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.ExportConfig" xml:space="preserve">
     <value>Graphstrap configuration</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>

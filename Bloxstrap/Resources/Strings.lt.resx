@@ -1227,7 +1227,7 @@ Uždarykite visas programas, kurios gali naudoti „Roblox“ failus, ir paleisk
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Konfigūruokite parinktis, susijusias su pačios „Graphstrap“ elgsena.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Įjungti analitikos siuntimą</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

@@ -8,16 +8,18 @@
 
 Graphstrap is a Windows Roblox bootstrapper forked from [Fishstrap](https://github.com/fishstrap/fishstrap), which itself is a fork of [Bloxstrap](https://github.com/bloxstraplabs/bloxstrap).
 
-This project was made using AI with almost 0 coding skills. The whole point of this fork is to focus on graphics quality, quick FPS/quality controls, and making Roblox easier to tweak without digging through XML or JSON files by hand.
+This project was made using AI with almost 0 coding skills. The whole point of this fork is to focus on graphics quality, verified working tweaks, and making Roblox easier to adjust without digging through XML or Registry keys by hand.
 
 ## What's different in Graphstrap
 
-- **Purple menu theme**: Replaced the default system accent with a dark purple UI theme and a custom black/purple glitch logo.
-- **Graphics tab**:
-  - Direct `GlobalBasicSettings_13.xml` controls (not just FastFlags), including a **Set Graphics to 1** button, a 1-10 quality slider, FPS cap slider, graphics mode selector (Automatic, Direct3D 11, OpenGL, Vulkan), fullscreen toggle, performance stats toggle, and a read-only lock so Roblox doesn't reset your settings.
-  - One-click presets (Ultra Cinematic, Balanced HD, Competitive / Max FPS, Potato / Low-End PC) and 24 deduplicated toggles for lighting, shadows, textures, fog, mesh LOD, and rendering pipeline options.
+- **Purple menu theme and new icon**: Replaced the default system accent with a purple UI theme and a black/purple glitch logo.
+- **Graphics tab (verified tweaks only)**:
+  - Direct `GlobalBasicSettings_13.xml` controls: Graphics Quality slider (1-10), Framerate Cap slider (15-240 FPS), Max Quality Mode, Engine Optimization Mode (Quality vs Efficiency), Graphics API (Automatic, Direct3D 11, Vulkan, OpenGL), Fullscreen, Start Maximized, Performance Stats, Reduced Motion, Screen Vignette, and Read-Only lock.
+  - Verified Roblox allowlisted FastFlag controls: Anti-Aliasing (MSAA up to 8x), Texture Quality, Internal Render Resolution (`DFIntDebugDynamicRenderKiloPixels`), 3D Model Detail (Mesh LOD), Terrain Grass Distance, Still Grass, Native Crisp Resolution (DPI Scaling), Alt+Enter Exclusive Fullscreen, Gray Skybox, and Pause Lighting Voxelizer. Non-working/blocked FastFlags were removed.
+  - Windows and GPU tweaks: High CPU process priority for `RobloxPlayerBeta.exe`, High-Performance GPU binding, Disable Fullscreen Optimizations + High-DPI override, Windows Game Mode ON, GameDVR off, and NVIDIA/AMD driver quality registry tweaks.
 - **Multifarm optimization buttons** (in the FastFlags tab):
-  - **Optimize Roblox to Multifarm** (30 FPS, low render/texture/mesh settings, no shadows/grass/postfx) and **Ultra Potato Multifarm (15 FPS)** for running multiple accounts at once.
+  - **Optimize Roblox to Multifarm** (30 FPS, 256 KP render scale, low textures/LOD, no grass) and **Ultra Potato Multifarm (15 FPS)** for running multiple accounts at once.
+- **Simplified navigation**: Removed the Appearance and Shortcuts tabs, and moved all graphics settings out of FastFlags into Graphics.
 
 ## Requirements
 

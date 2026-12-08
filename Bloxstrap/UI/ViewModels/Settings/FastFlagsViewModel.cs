@@ -1,14 +1,6 @@
 ﻿using System.Windows.Input;
-
 using CommunityToolkit.Mvvm.Input;
-
 using Bloxstrap.Enums.FlagPresets;
-using System.Windows;
-using Bloxstrap.UI.Elements.Settings.Pages;
-using Wpf.Ui.Mvvm.Contracts;
-using System.Windows.Documents;
-using System.Windows.Controls;
-using System.Windows.Navigation;
 
 namespace Bloxstrap.UI.ViewModels.Settings
 {
@@ -35,7 +27,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
         public ICommand ResetMultifarmCommand => new RelayCommand(ResetMultifarmOptimization);
 
         public event EventHandler? RequestPageReloadEvent;
-        
+
         public event EventHandler? OpenFlagEditorEvent;
 
         private void OpenFastFlagEditor() => OpenFlagEditorEvent?.Invoke(this, EventArgs.Empty);
@@ -64,7 +56,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             set
             {
                 if (value != RenderingMode.Vulkan)
-                    App.Settings.Prop.FakeBorderlessFullscreen = false; // vulkan exclusive
+                    App.Settings.Prop.FakeBorderlessFullscreen = false;
 
                 App.FastFlags.SetPresetEnum("Rendering.Mode", value.ToString(), "True");
             }
@@ -99,7 +91,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
             set
             {
                 App.FastFlags.SetPreset("Rendering.FRMQualityOverride", value);
-
                 OnPropertyChanged(nameof(FRMQualityOverride));
             }
         }
@@ -111,7 +102,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
             {
                 if (value)
                 {
-                    // we enable level 3 by default
                     MeshQuality = 3;
                 }
                 else
@@ -131,7 +121,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
             get => int.TryParse(App.FastFlags.GetPreset("Geometry.MeshLOD.Static"), out var x) ? x : 0;
             set
             {
-                // holy..
                 int clamped = Math.Clamp(value, 0, LODLevels.Length - 1);
 
                 for (int i = 0; i < LODLevels.Length; i++)
@@ -152,10 +141,11 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             App.Settings.Prop.UseFastFlagManager = true;
 
+            // Only verified allowlisted FastFlags for low-resource multifarming
             var multifarmFlags = new Dictionary<string, string>
             {
                 { "DFIntDebugFRMQualityLevelOverride", "1" },
-                { "FFlagDisablePostFx", "True" },
+                { "DFIntDebugDynamicRenderKiloPixels", ultra ? "128" : "256" },
                 { "DFFlagTextureQualityOverrideEnabled", "True" },
                 { "DFIntTextureQualityOverride", "0" },
                 { "DFIntCSGLevelOfDetailSwitchingDistanceStatic", "0" },
@@ -165,44 +155,32 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 { "DFIntCSGLevelOfDetailSwitchingDistanceL34", "0" },
                 { "FIntDebugForceMSAASamples", "1" },
                 { "FFlagDebugSkyGray", "True" },
-                { "FIntRenderShadowIntensity", "0" },
                 { "FIntFRMMinGrassDistance", "0" },
                 { "FIntFRMMaxGrassDistance", "0" },
-                { "DFIntTaskSchedulerTargetFps", ultra ? "15" : "30" }
+                { "FIntGrassMovementReducedMotionFactor", "0" }
             };
 
             if (ultra)
-            {
-                multifarmFlags["FFlagDebugDisableParticleEmitters"] = "True";
-                multifarmFlags["DFIntDebugMaxParticleCount"] = "0";
-                multifarmFlags["FFlagDebugRenderForceTechnologyVoxel"] = "True";
-            }
+                multifarmFlags["DFFlagDebugPauseVoxelizer"] = "True";
             else
-            {
-                App.FastFlags.SetValue("FFlagDebugDisableParticleEmitters", null);
-                App.FastFlags.SetValue("DFIntDebugMaxParticleCount", null);
-                App.FastFlags.SetValue("FFlagDebugRenderForceTechnologyVoxel", null);
-            }
+                App.FastFlags.SetValue("DFFlagDebugPauseVoxelizer", null);
 
             foreach (var kv in multifarmFlags)
                 App.FastFlags.SetValue(kv.Key, kv.Value);
 
             if (App.GlobalSettings.Loaded)
             {
-                App.GlobalSettings.SetPreset("Rendering.FramerateCap", ultra ? 15 : 30);
-                App.GlobalSettings.SetPreset("Rendering.SavedQualityLevel", "1");
+                App.GlobalSettings.SetOrCreateUserSetting("int", "FramerateCap", ultra ? 15 : 30);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", 1);
+                App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", 1);
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "MaxQualityEnabled", "false");
+                App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", "2");
             }
 
             OnPropertyChanged(nameof(UseFastFlagManager));
-            OnPropertyChanged(nameof(FRMQualityOverrideEnabled));
-            OnPropertyChanged(nameof(FRMQualityOverride));
-            OnPropertyChanged(nameof(MeshQualityEnabled));
-            OnPropertyChanged(nameof(MeshQuality));
-            OnPropertyChanged(nameof(SelectedMSAALevel));
-
             MultifarmStatus = ultra
-                ? "Ultra Potato Multifarm (15 FPS) applied! Click Save to persist changes."
-                : "Optimize Roblox to Multifarm (30 FPS) applied! Click Save to persist changes.";
+                ? "Ultra Potato Multifarm (15 FPS, 128 KP render scale) applied! Click Save to persist changes."
+                : "Optimize Roblox to Multifarm (30 FPS, 256 KP render scale) applied! Click Save to persist changes.";
         }
 
         private void ResetMultifarmOptimization()
@@ -210,7 +188,7 @@ namespace Bloxstrap.UI.ViewModels.Settings
             string[] keysToClear =
             {
                 "DFIntDebugFRMQualityLevelOverride",
-                "FFlagDisablePostFx",
+                "DFIntDebugDynamicRenderKiloPixels",
                 "DFFlagTextureQualityOverrideEnabled",
                 "DFIntTextureQualityOverride",
                 "DFIntCSGLevelOfDetailSwitchingDistanceStatic",
@@ -220,23 +198,25 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 "DFIntCSGLevelOfDetailSwitchingDistanceL34",
                 "FIntDebugForceMSAASamples",
                 "FFlagDebugSkyGray",
-                "FIntRenderShadowIntensity",
                 "FIntFRMMinGrassDistance",
                 "FIntFRMMaxGrassDistance",
-                "DFIntTaskSchedulerTargetFps",
-                "FFlagDebugDisableParticleEmitters",
-                "DFIntDebugMaxParticleCount",
-                "FFlagDebugRenderForceTechnologyVoxel"
+                "FIntGrassMovementReducedMotionFactor",
+                "DFFlagDebugPauseVoxelizer"
             };
 
             foreach (var key in keysToClear)
                 App.FastFlags.SetValue(key, null);
 
             if (App.GlobalSettings.Loaded)
-                App.GlobalSettings.SetPreset("Rendering.FramerateCap", 60);
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("int", "FramerateCap", 60);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", 2);
+                App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", 2);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", "1");
+            }
 
             RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
-            MultifarmStatus = "Multifarm optimization flags cleared. Click Save to persist changes.";
+            MultifarmStatus = "Multifarm optimization cleared. Click Save to persist changes.";
         }
 
         public bool ResetConfiguration

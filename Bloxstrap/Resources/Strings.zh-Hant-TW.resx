@@ -1229,7 +1229,7 @@ Graphstrap 安裝在 "{1}"。</value>
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>調整 Graphstrap 自身行為相關的選項。</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>允許 Graphstrap 對數據進行分析</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

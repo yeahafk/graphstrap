@@ -1198,19 +1198,19 @@ Isarado muna ang kahit anong application na maaaring gamitin ang mga file ng Rob
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>I-configure ang mga option na nanuugnay sa pag-uugali ng Graphstrap mismo.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>I-enable ang pag-send ng analitiko</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">
     <value>Ito ay anonima lang at walang masama, promise. Para sa insight na anong kinokolekta namin at bakit, tignan mo ang aming [privacy policy]({0}).</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.Title" xml:space="preserve">
     <value>I-export ang diagnostic data</value>
   </data>
   <data name="Menu.Graphstrap.ExportData.Description" xml:space="preserve">
     <value>I-gather ang impormasyon na pwedeng I-upload online para ma-troubleshoot ang iyong nararanasan na problema.</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.ExportConfig" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.ExportConfig" xml:space="preserve">
     <value>Graphstrap configuration</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>

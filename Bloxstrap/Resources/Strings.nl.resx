@@ -1204,19 +1204,19 @@ Sluit alstublieft alle applicaties die mogelijk de bestanden van Roblox gebruike
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Configureer opties gerelateerd aan het gedrag van Graphstrap zelf.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Het verzenden van analytics inschakelen</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">
     <value>Het is anoniem en niets slecht, beloofd. Voor inzicht in wat we verzamelen en waarom, zie ons ({0}).</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.Title" xml:space="preserve">
     <value>Exporteer diagnostische gegevens</value>
   </data>
   <data name="Menu.Graphstrap.ExportData.Description" xml:space="preserve">
     <value>Verzamel informatie die online kan worden geüpload om een probleem op te lossen dat je hebt.</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.ExportConfig" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.ExportConfig" xml:space="preserve">
     <value>Graphstrap configuratie</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>

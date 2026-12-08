@@ -1217,7 +1217,7 @@ Sila tutup sebarang aplikasi yang mungkin menggunakan fail Roblox, dan cuba lagi
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Konfigurasi opsyen yang berkaitan dengan tingkah laku Graphstrap itu sendiri.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Benarkan penghantaran analitik</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

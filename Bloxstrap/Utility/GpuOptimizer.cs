@@ -7,6 +7,10 @@ namespace Bloxstrap.Utility
     {
         private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
         private const string UserGpuPrefsKey = @"Software\Microsoft\DirectX\UserGpuPreferences";
+        private const string AppCompatLayersKey = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+        private const string GameBarKey = @"Software\Microsoft\GameBar";
+        private const string GameDvrKey = @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+        private const string GameConfigStoreKey = @"System\GameConfigStore";
 
         public record GpuInfo(List<string> Names, bool HasNvidia, bool HasAmd);
 
@@ -53,20 +57,23 @@ namespace Bloxstrap.Utility
             var info = DetectGpus();
             var applied = new List<string>();
 
-            // 1. Force Windows High-Performance GPU preference for Roblox & Graphstrap
             if (ApplyHighPerformanceGpuPreference())
-                applied.Add("Windows High-Performance GPU preference");
+                applied.Add("High-Performance GPU");
 
-            // 2. Apply NVIDIA quality tweaks if NVIDIA GPU is present
+            if (ApplyFullscreenAndDpiCompat())
+                applied.Add("Disable Fullscreen Optimizations + High-DPI Override");
+
+            if (ApplyWindowsGamingTweaks())
+                applied.Add("Windows Game Mode + GameDVR Off");
+
             if (info.HasNvidia && ApplyNvidiaMaxQuality())
-                applied.Add("NVIDIA max quality settings");
+                applied.Add("NVIDIA quality settings");
 
-            // 3. Apply AMD quality tweaks if AMD GPU is present
             if (info.HasAmd && ApplyAmdMaxQuality())
-                applied.Add("AMD Radeon max quality settings");
+                applied.Add("AMD Radeon quality settings");
 
             if (applied.Count == 0)
-                return "No NVIDIA or AMD GPU tweaks could be written (check permissions).";
+                return "No Windows or GPU tweaks could be written.";
 
             return $"Applied: {string.Join(", ", applied)}.";
         }
@@ -75,18 +82,30 @@ namespace Bloxstrap.Utility
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(UserGpuPrefsKey, writable: true);
-                if (key is not null)
+                using (var key = Registry.CurrentUser.OpenSubKey(UserGpuPrefsKey, writable: true))
                 {
-                    foreach (var exePath in GetTargetExecutables())
-                        key.DeleteValue(exePath, throwOnMissingValue: false);
+                    if (key is not null)
+                    {
+                        foreach (var exePath in GetTargetExecutables())
+                            key.DeleteValue(exePath, throwOnMissingValue: false);
+                    }
                 }
-                return "Cleared Windows GPU preference entries for Roblox.";
+
+                using (var compatKey = Registry.CurrentUser.OpenSubKey(AppCompatLayersKey, writable: true))
+                {
+                    if (compatKey is not null)
+                    {
+                        foreach (var exePath in GetTargetExecutables())
+                            compatKey.DeleteValue(exePath, throwOnMissingValue: false);
+                    }
+                }
+
+                return "Cleared Windows GPU, Fullscreen Optimization, and High-DPI compatibility overrides for Roblox.";
             }
             catch (Exception ex)
             {
                 App.Logger.WriteException("GpuOptimizer::ResetGpuTweaks", ex);
-                return "Could not reset GPU preferences.";
+                return "Could not reset Windows/GPU preferences.";
             }
         }
 
@@ -124,13 +143,73 @@ namespace Bloxstrap.Utility
             }
         }
 
+        private static bool ApplyFullscreenAndDpiCompat()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(AppCompatLayersKey, writable: true);
+                if (key is null)
+                    return false;
+
+                bool wroteAny = false;
+                string playerExe = Path.Combine(Paths.Versions, App.RobloxState.Prop.Player.VersionGuid ?? "", "RobloxPlayerBeta.exe");
+                if (File.Exists(playerExe))
+                {
+                    key.SetValue(playerExe, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE HIGHDPIAWARE", RegistryValueKind.String);
+                    wroteAny = true;
+                }
+
+                return wroteAny;
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("GpuOptimizer::ApplyFullscreenAndDpiCompat", ex);
+                return false;
+            }
+        }
+
+        private static bool ApplyWindowsGamingTweaks()
+        {
+            bool anyWritten = false;
+
+            try
+            {
+                using var gameBar = Registry.CurrentUser.CreateSubKey(GameBarKey, writable: true);
+                if (gameBar is not null)
+                {
+                    gameBar.SetValue("AutoGameModeEnabled", 1, RegistryValueKind.DWord);
+                    gameBar.SetValue("AllowAutoGameMode", 1, RegistryValueKind.DWord);
+                    anyWritten = true;
+                }
+
+                using var gameDvr = Registry.CurrentUser.CreateSubKey(GameDvrKey, writable: true);
+                if (gameDvr is not null)
+                {
+                    gameDvr.SetValue("AppCaptureEnabled", 0, RegistryValueKind.DWord);
+                    anyWritten = true;
+                }
+
+                using var gameConfig = Registry.CurrentUser.CreateSubKey(GameConfigStoreKey, writable: true);
+                if (gameConfig is not null)
+                {
+                    gameConfig.SetValue("GameDVR_Enabled", 0, RegistryValueKind.DWord);
+                    anyWritten = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteException("GpuOptimizer::ApplyWindowsGamingTweaks", ex);
+            }
+
+            return anyWritten;
+        }
+
         private static bool ApplyNvidiaMaxQuality()
         {
             bool anyWritten = false;
 
             try
             {
-                // Disable NVIDIA Ansel/Telemetry overhead & prefer high quality OpenGL/DX behavior where exposed in HKCU
                 using var glKey = Registry.CurrentUser.CreateSubKey(@"Software\NVIDIA Corporation\Global\OpenGL\Settings", writable: true);
                 if (glKey is not null)
                 {
@@ -159,7 +238,6 @@ namespace Bloxstrap.Utility
                         if (desc is null || !desc.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
                             continue;
 
-                        // Prefer maximum performance & disable power-saving throttling where writable
                         subKey!.SetValue("PerfLevelSrc", 0x2222, RegistryValueKind.DWord);
                         subKey.SetValue("PowerMizerEnable", 1, RegistryValueKind.DWord);
                         subKey.SetValue("PowerMizerLevel", 1, RegistryValueKind.DWord);
@@ -185,9 +263,9 @@ namespace Bloxstrap.Utility
                 using var amdKey = Registry.CurrentUser.CreateSubKey(@"Software\AMD\CN", writable: true);
                 if (amdKey is not null)
                 {
-                    amdKey.SetValue("TextureFilteringQuality", 2, RegistryValueKind.DWord); // High Quality
+                    amdKey.SetValue("TextureFilteringQuality", 2, RegistryValueKind.DWord);
                     amdKey.SetValue("AnisotropicFiltering", 16, RegistryValueKind.DWord);
-                    amdKey.SetValue("SurfaceFormatOptimization", 0, RegistryValueKind.DWord); // Off = max quality
+                    amdKey.SetValue("SurfaceFormatOptimization", 0, RegistryValueKind.DWord);
                     anyWritten = true;
                 }
             }
@@ -214,10 +292,10 @@ namespace Bloxstrap.Utility
                         using var umdKey = subKey!.OpenSubKey("UMD", writable: true);
                         if (umdKey is not null)
                         {
-                            umdKey.SetValue("AnisoType", EncodingBytes("2"), RegistryValueKind.Binary);      // Override
-                            umdKey.SetValue("AnisoDegree", EncodingBytes("16"), RegistryValueKind.Binary);   // 16x
-                            umdKey.SetValue("TFQ", EncodingBytes("2"), RegistryValueKind.Binary);            // High Quality
-                            umdKey.SetValue("TextureOpt", EncodingBytes("0"), RegistryValueKind.Binary);     // Disable optimizations for max quality
+                            umdKey.SetValue("AnisoType", EncodingBytes("2"), RegistryValueKind.Binary);
+                            umdKey.SetValue("AnisoDegree", EncodingBytes("16"), RegistryValueKind.Binary);
+                            umdKey.SetValue("TFQ", EncodingBytes("2"), RegistryValueKind.Binary);
+                            umdKey.SetValue("TextureOpt", EncodingBytes("0"), RegistryValueKind.Binary);
                             anyWritten = true;
                         }
                     }

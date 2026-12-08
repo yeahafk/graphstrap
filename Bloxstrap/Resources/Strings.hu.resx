@@ -1225,7 +1225,7 @@ Kérjük, zárjon be minden olyan alkalmazást, amely a Roblox fájljait haszná
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>A Graphstrap viselkedésével kapcsolatos beállítások konfigurálása.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Az analitika küldésének engedélyezése</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

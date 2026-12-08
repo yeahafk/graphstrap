@@ -1224,7 +1224,7 @@ Graphstrap встановлено на "{1}".</value>
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Налаштуйте параметри, пов'язані з поведінкою самого Graphstrap.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Увімкнути надсилання аналітики</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

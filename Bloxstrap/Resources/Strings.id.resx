@@ -1205,19 +1205,19 @@ Silakan tutup aplikasi apa pun yang dapat menggunakan berkas Roblox, lalu luncur
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Atur opsi yang terkait dengan perilaku Graphstrap itu sendiri.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Aktifkan pengiriman analisa</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">
     <value>Ini anonim dan tidak digunakan untuk hal yang jahat, janji. Untuk wawasan tentang apa yang kami kumpulkan dan mengapa, lihat [kebijakan privasi]({0}).</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.Title" xml:space="preserve">
     <value>Ekspor data diagnostik</value>
   </data>
   <data name="Menu.Graphstrap.ExportData.Description" xml:space="preserve">
     <value>Kumpulkan informasi yang bisa dikirim online untuk pemecahan masalah yang anda miliki.</value>
   </data>
-  <data name="Menu.Graphstrap.ExportData.ExportConfig" xml:space="preserve">
+  <data name="Menu.Fishstrap.ExportData.ExportConfig" xml:space="preserve">
     <value>Konfigurasi Graphstrap</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>

@@ -8,7 +8,7 @@
       xmlns:viewmodels="clr-namespace:Bloxstrap.UI.ViewModels.Settings"
       mc:Ignorable="d"
       d:DataContext="{d:DesignInstance viewmodels:GraphicsViewModel, IsDesignTimeCreatable=True}"
-      d:DesignHeight="2200" d:DesignWidth="800"
+      d:DesignHeight="2400" d:DesignWidth="800"
       Title="Graphics"
       Scrollable="True"
       Loaded="Page_Loaded">
@@ -31,7 +31,7 @@
     </Page.Resources>
 
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Margin="0,0,0,6" Text="Everything you need to control Roblox graphics quality, anti-aliasing, framerate, and GPU driver tweaks in one place." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Margin="0,0,0,6" Text="Verified Roblox graphics quality, anti-aliasing, framerate, Windows system, and GPU driver tweaks." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Margin="0,0,0,12" FontSize="12" FontWeight="Medium" Text="{Binding ActiveFlagsSummary}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
 
         <ui:InfoBar Margin="0,0,0,10" Padding="8" Severity="Success" Title="Updated" Message="{Binding StatusMessage}" IsOpen="True" IsClosable="False">
@@ -47,25 +47,25 @@
             </ui:InfoBar.Style>
         </ui:InfoBar>
 
-        <TextBlock Text="Quick Profiles &amp; GPU Driver Tweaks" FontSize="18" FontWeight="Medium" Margin="0,4,0,4" />
+        <TextBlock Text="Quick Profiles &amp; Windows / GPU Tweaks" FontSize="18" FontWeight="Medium" Margin="0,4,0,4" />
         <TextBlock Text="{Binding DetectedGpuSummary}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,0,8" />
         <ui:Card Padding="14">
             <StackPanel>
                 <WrapPanel Orientation="Horizontal">
-                    <ui:Button Content="Ultra Cinematic" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyUltraCinematicCommand}" />
+                    <ui:Button Content="Ultra Quality" Icon="Sparkle24" Appearance="Primary" Margin="0,0,8,8" Command="{Binding ApplyUltraQualityCommand}" />
                     <ui:Button Content="Balanced HD" Icon="Desktop24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyBalancedHDCommand}" />
                     <ui:Button Content="Competitive / Max FPS" Icon="Flash24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyCompetitiveFPSCommand}" />
                     <ui:Button Content="Potato / Low-End PC" Icon="BatterySaver24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyPotatoLowEndCommand}" />
-                    <ui:Button Content="Apply NVIDIA / AMD Max Quality" Icon="Video24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyGpuMaxQualityCommand}" />
+                    <ui:Button Content="Apply GPU &amp; Windows Tweaks" Icon="Video24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ApplyGpuMaxQualityCommand}" />
                     <ui:Button Content="Reset GPU Tweaks" Icon="ArrowReset24" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ResetGpuTweaksCommand}" />
                     <ui:Button Content="Reset All" Icon="ArrowReset24" Appearance="Danger" Margin="0,0,8,8" Command="{Binding ResetAllGraphicsCommand}" />
                 </WrapPanel>
             </StackPanel>
         </ui:Card>
 
-        <TextBlock Text="Core Quality &amp; Anti-Aliasing" FontSize="18" FontWeight="Medium" Margin="0,18,0,4" />
+        <TextBlock Text="Roblox Engine Settings" FontSize="18" FontWeight="Medium" Margin="0,18,0,4" />
 
-        <controls:OptionControl Margin="0,8,0,0" Header="Graphics Quality Level (1–10)" Description="Controls Roblox's main in-game graphics quality level.">
+        <controls:OptionControl Margin="0,8,0,0" Header="Graphics Quality Level (1–10)" Description="Sets Roblox's native SavedQualityLevel and GraphicsQualityLevel.">
             <Grid Width="260">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -78,62 +78,82 @@
             </Grid>
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Framerate Cap" Description="Maximum frames per second allowed in Roblox.">
+        <controls:OptionControl Header="Framerate Cap (15–240 FPS)" Description="Sets Roblox's native FramerateCap inside GlobalBasicSettings_13.xml.">
             <Grid Width="260">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Slider Grid.Column="0" Margin="0,0,10,0" Minimum="15" Maximum="360" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding FramerateCap, Mode=TwoWay}" />
+                <Slider Grid.Column="0" Margin="0,0,10,0" Minimum="15" Maximum="240" TickFrequency="15" IsSnapToTickEnabled="True" Value="{Binding FramerateCap, Mode=TwoWay}" />
                 <Border Grid.Column="1" Width="44" BorderBrush="{ui:ThemeResource SolidBackgroundFillColorSecondarybrush}" Background="{ui:ThemeResource SolidBackgroundFillColorSecondarybrush}" BorderThickness="1" CornerRadius="4">
                     <TextBlock HorizontalAlignment="Center" Padding="4" VerticalAlignment="Center" TextAlignment="Center" Text="{Binding FramerateCap}" />
                 </Border>
             </Grid>
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Anti-Aliasing (MSAA)" Description="Smooths jagged edges on 3D models and terrain.">
+        <controls:OptionControl Header="Anti-Aliasing (MSAA)" Description="Smooths jagged edges on 3D geometry and terrain.">
             <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding AntiAliasingModes.Keys, Mode=OneTime}" SelectedItem="{Binding SelectedAntiAliasing, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Texture Quality" Description="Controls how detailed surfaces, decals, and avatars look.">
+        <controls:OptionControl Header="Texture Quality" Description="Controls surface, decal, and avatar texture sharpness.">
             <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding TextureQualityModes.Keys, Mode=OneTime}" SelectedItem="{Binding SelectedTextureQuality, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Lighting Technology" Description="Choose between realistic Future lighting, balanced ShadowMap, or fast Voxel.">
-            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding LightingModes, Mode=OneTime}" SelectedItem="{Binding SelectedLightingMode, Mode=TwoWay}" />
+        <controls:OptionControl Header="Internal Render Resolution" Description="Adjusts Roblox's internal pixel resolution scale without changing window size.">
+            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding RenderResolutionModes.Keys, Mode=OneTime}" SelectedItem="{Binding SelectedRenderResolution, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Shadow Quality" Description="Adjust shadow sharpness or turn shadows off for more FPS.">
-            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding ShadowQualityModes, Mode=OneTime}" SelectedItem="{Binding SelectedShadowQuality, Mode=TwoWay}" />
-        </controls:OptionControl>
-
-        <controls:OptionControl Header="3D Model Detail" Description="Controls how far away 3D meshes stay at full detail without pop-in.">
+        <controls:OptionControl Header="3D Model Detail" Description="Controls how far away 3D meshes keep full detail without pop-in.">
             <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding MeshDetailModes, Mode=OneTime}" SelectedItem="{Binding SelectedMeshDetail, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <controls:OptionControl Header="Roblox Graphics API" Description="Select the graphics driver mode used by Roblox.">
-            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding GraphicsModes.Keys, Mode=OneTime}" SelectedItem="{Binding SelectedGraphicsMode, Mode=TwoWay}" />
+        <controls:OptionControl Header="Terrain Grass Distance" Description="Choose how far terrain grass renders or hide it completely for extra FPS.">
+            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding GrassDistanceModes, Mode=OneTime}" SelectedItem="{Binding SelectedGrassDistance, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Roblox Graphics API" Description="Select the rendering API used by Roblox.">
+            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding GraphicsApiModes, Mode=OneTime}" SelectedItem="{Binding SelectedGraphicsApi, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Engine Optimization Mode" Description="Switch between maximum visual Quality or Efficiency mode.">
+            <ComboBox Width="210" Padding="10,5,10,5" ItemsSource="{Binding OptimizationModes.Keys, Mode=OneTime}" SelectedItem="{Binding SelectedOptimizationMode, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Max Quality Enabled" Description="Enables Roblox's native MaxQualityEnabled setting.">
+            <ui:ToggleSwitch IsChecked="{Binding MaxQualityEnabled, Mode=TwoWay}" />
         </controls:OptionControl>
 
         <controls:OptionControl Header="Fullscreen Mode" Description="Automatically launch Roblox in fullscreen.">
             <ui:ToggleSwitch IsChecked="{Binding FullscreenEnabled, Mode=TwoWay}" />
         </controls:OptionControl>
 
+        <controls:OptionControl Header="Start Maximized" Description="Start the Roblox window maximized when in windowed mode.">
+            <ui:ToggleSwitch IsChecked="{Binding StartMaximizedEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
         <controls:OptionControl Header="Performance Stats Overlay" Description="Show Roblox's built-in CPU, GPU, and ping bar on launch.">
             <ui:ToggleSwitch IsChecked="{Binding PerformanceStatsEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Reduced Motion" Description="Reduces UI and camera motion effects inside Roblox.">
+            <ui:ToggleSwitch IsChecked="{Binding ReducedMotionEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
+
+        <controls:OptionControl Header="Screen Vignette" Description="Toggle Roblox's subtle dark edge vignette effect.">
+            <ui:ToggleSwitch IsChecked="{Binding VignetteEnabled, Mode=TwoWay}" />
         </controls:OptionControl>
 
         <controls:OptionControl Header="Lock Settings (Read-Only)" Description="Stops Roblox from resetting your quality level or FPS cap while playing.">
             <ui:ToggleSwitch IsChecked="{Binding LockGlobalSettingsReadOnly, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <TextBlock Text="Visual Effects &amp; Materials" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
-        <ItemsControl ItemsSource="{Binding LightingOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
+        <TextBlock Text="Rendering &amp; Display" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
+        <ItemsControl ItemsSource="{Binding RenderingOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
 
         <TextBlock Text="World &amp; Environment" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
         <ItemsControl ItemsSource="{Binding EnvironmentOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
 
-        <TextBlock Text="Display &amp; Window" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
-        <ItemsControl ItemsSource="{Binding RendererOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
+        <TextBlock Text="Windows &amp; Process Tweaks" FontSize="16" FontWeight="Medium" Margin="0,18,0,4" />
+        <ItemsControl ItemsSource="{Binding SystemOptions}" ItemTemplate="{StaticResource GraphicsOptionTemplate}" />
     </StackPanel>
 </ui:UiPage>

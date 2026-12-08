@@ -1228,7 +1228,7 @@ Si prega di chiudere tutte le applicazioni che potrebbero usare i file di Roblox
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Configura le opzioni a riguardo del comportamento di Graphstrap.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Abilita l'invio delle statistiche</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

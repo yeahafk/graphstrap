@@ -120,15 +120,15 @@
             }
         }
 
-        public bool CleanerFishstrap
+        public bool CleanerGraphstrap
         {
-            get => CleanerItems.Contains("FishstrapLogs");
+            get => CleanerItems.Contains("GraphstrapLogs");
             set
             {
                 if (value)
-                    CleanerItems.Add("FishstrapLogs");
+                    CleanerItems.Add("GraphstrapLogs");
                 else
-                    CleanerItems.Remove("FishstrapLogs");
+                    CleanerItems.Remove("GraphstrapLogs");
             }
         }
     }

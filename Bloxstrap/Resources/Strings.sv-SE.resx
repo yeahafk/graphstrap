@@ -1227,7 +1227,7 @@ Var vänlig och stäng applikationer som kan använda Roblox filer, och starta s
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Konfigurera alternativ relaterade till Graphstraps beteende i sig.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Skicka telemetri</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">

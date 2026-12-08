@@ -58,6 +58,20 @@ namespace Bloxstrap
             if (App.Settings.Prop.EnableWindowManipulation && _watcherData.Handle != 0)
                 WindowManipulation = new(_watcherData.Handle, _watcherData.ProcessId);
 
+            if (App.Settings.Prop.RobloxHighPriority)
+            {
+                try
+                {
+                    using var robloxProc = Process.GetProcessById(_watcherData.ProcessId);
+                    robloxProc.PriorityClass = ProcessPriorityClass.High;
+                    App.Logger.WriteLine(LOG_IDENT, $"Set Roblox process (pid={_watcherData.ProcessId}) priority to High");
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+
             if (App.Settings.Prop.EnableActivityTracking)
             {
                 ActivityWatcher = new(_watcherData.LogFile) { PrivateServer = _watcherData.PrivateServer };

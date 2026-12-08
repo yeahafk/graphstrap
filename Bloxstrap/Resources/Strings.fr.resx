@@ -1226,7 +1226,7 @@ Veuillez fermer toutes les applications qui pourraient utiliser les fichiers de 
   <data name="Menu.Graphstrap.Description" xml:space="preserve">
     <value>Configurer les options liées au comportement de Graphstrap lui-même.</value>
   </data>
-  <data name="Menu.Graphstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Fishstrap.Analytics.Title" xml:space="preserve">
     <value>Activer l'envoi d'analytics</value>
   </data>
   <data name="Menu.Graphstrap.Analytics.Description" xml:space="preserve">
