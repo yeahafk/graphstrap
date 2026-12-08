@@ -34,9 +34,9 @@
         <TextBlock Margin="0,0,0,4" Text="All changes save automatically. Verified Roblox settings, anti-aliasing, FPS cap, and Windows/GPU tweaks." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Margin="0,0,0,10" FontSize="12" FontWeight="Medium" Text="{Binding ActiveFlagsSummary}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
 
-        <ui:InfoBar Margin="0,0,0,10" Padding="8" Severity="Success" Title="Saved" Message="{Binding StatusMessage}" IsOpen="True" IsClosable="False">
-            <ui:InfoBar.Style>
-                <Style TargetType="ui:InfoBar">
+        <Border Margin="0,0,0,10" Padding="12" CornerRadius="8" Background="#1F192E" BorderBrush="#4C3575" BorderThickness="1">
+            <Border.Style>
+                <Style TargetType="Border">
                     <Setter Property="Visibility" Value="Visible" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding HasStatusMessage}" Value="False">
@@ -44,8 +44,12 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </ui:InfoBar.Style>
-        </ui:InfoBar>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock Text="Status / AI Response" FontSize="12" FontWeight="SemiBold" Foreground="#C084FC" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </StackPanel>
+        </Border>
 
         <TextBlock Text="Quick Profiles &amp; GPU Tweaks" FontSize="18" FontWeight="Medium" Margin="0,2,0,4" />
         <TextBlock Text="{Binding DetectedGpuSummary}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,0,0,8" />

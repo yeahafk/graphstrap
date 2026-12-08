@@ -187,22 +187,33 @@ namespace Bloxstrap.UI.ViewModels.Settings
                 : AiPrompt;
 
             IsAiBusy = true;
-            MultifarmStatus = "AI is optimizing Multifarm & FastFlags...";
+            MultifarmStatus = "AI is analyzing your hardware and configuring Multifarm & FastFlags...";
 
-            var res = await AiService.AskAsync(prompt, "FastFlags & Multifarm");
-            if (res.Success && res.Actions is not null)
+            try
             {
-                string applied = AiService.ApplyActions(res.Actions);
-                OnPropertyChanged(nameof(MultiInstanceEnabled));
-                OnPropertyChanged(nameof(UseFastFlagManager));
-                MultifarmStatus = $"AI applied ({applied}): {res.Message}";
+                var res = await AiService.AskAsync(prompt, "FastFlags & Multifarm");
+                if (res.Success && res.Actions is not null)
+                {
+                    string applied = AiService.ApplyActions(res.Actions);
+                    OnPropertyChanged(nameof(MultiInstanceEnabled));
+                    OnPropertyChanged(nameof(UseFastFlagManager));
+                    MultifarmStatus = $"{res.Message}\n\n[{applied}]";
+                }
+                else
+                {
+                    MultifarmStatus = string.IsNullOrWhiteSpace(res.Message)
+                        ? "AI returned an empty response."
+                        : res.Message;
+                }
             }
-            else
+            catch (Exception ex)
             {
-                MultifarmStatus = res.Message;
+                MultifarmStatus = $"AI error: {ex.Message}";
             }
-
-            IsAiBusy = false;
+            finally
+            {
+                IsAiBusy = false;
+            }
         }
 
         private void ApplyMultifarmOptimization(bool ultra)
