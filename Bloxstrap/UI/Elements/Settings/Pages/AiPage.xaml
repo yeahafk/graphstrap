@@ -64,6 +64,20 @@
             <TextBox IsReadOnly="True" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding ResponseText, Mode=OneWay}" />
         </ui:Card>
 
+        <ui:Card Margin="0,12,0,0" Padding="14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="AI Response Language" FontSize="14" FontWeight="Medium" />
+                    <TextBlock Text="Defaults to English. Choose which language the AI replies in." FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" Width="200" ItemsSource="{Binding AiLanguages, Mode=OneTime}" SelectedItem="{Binding SelectedAiLanguage, Mode=TwoWay}" />
+            </Grid>
+        </ui:Card>
+
         <ui:CardExpander Margin="0,16,0,0" Header="AI Connection Settings (Encrypted Local Key / Proxy URL)">
             <StackPanel Margin="0,8,0,0">
                 <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="Enter a shared Proxy URL (recommended for public builds) or paste your own Gemini API key (encrypted locally on your PC)." />

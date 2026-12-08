@@ -83,6 +83,30 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         public string CredentialStatus => AiService.GetCredentialSourceDescription();
 
+        public IReadOnlyList<string> AiLanguages { get; } = new[]
+        {
+            "English",
+            "Español",
+            "Français",
+            "Português",
+            "Deutsch",
+            "Auto (Same as Prompt)"
+        };
+
+        public string SelectedAiLanguage
+        {
+            get => string.IsNullOrWhiteSpace(App.Settings.Prop.AiLanguage) ? "English" : App.Settings.Prop.AiLanguage;
+            set
+            {
+                if (App.Settings.Prop.AiLanguage == value)
+                    return;
+                App.Settings.Prop.AiLanguage = value;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(SelectedAiLanguage));
+                StatusMessage = $"AI response language set to {value}.";
+            }
+        }
+
         public ICommand SendPromptCommand => new RelayCommand(async () => await SendPromptAsync(PromptText));
         public ICommand QuickMaxQualityCommand => new RelayCommand(async () => await SendPromptAsync("Analyze my GPU and configure Roblox for maximum graphics quality and sharpness."));
         public ICommand QuickMaxFpsCommand => new RelayCommand(async () => await SendPromptAsync("Optimize Roblox for maximum FPS and lowest input lag."));

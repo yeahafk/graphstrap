@@ -201,10 +201,18 @@ namespace Bloxstrap.Utility
             string quality = App.GlobalSettings.GetUserSetting("token", "SavedQualityLevel") ?? "2";
             string fpsCap = App.GlobalSettings.GetUserSetting("int", "FramerateCap") ?? "60";
 
+            string langPref = string.IsNullOrWhiteSpace(App.Settings.Prop.AiLanguage) ? "English" : App.Settings.Prop.AiLanguage.Trim();
+            string langInstruction = langPref.Equals("Auto (Same as Prompt)", StringComparison.OrdinalIgnoreCase)
+                ? "Respond concisely in the same language the user writes in."
+                : $"Always respond in {langPref} unless the user explicitly asks to switch languages.";
+
             return
                 "You are the built-in AI assistant inside Graphstrap (a Windows Roblox bootstrapper forked from Fishstrap/Bloxstrap, focused on graphics, performance, general configuration, and multi-instance multifarm).\n" +
-                "Respond concisely in the same language the user writes in (Spanish or English).\n" +
-                "Always evaluate whether the user's hardware (GPU, RAM, CPU threads) and Monitor Refresh Rate (Hz) / Resolution can actually run what they ask for (e.g. matching framerateCap to monitor Hz or higher for competitive play, and warning if 4K + Ultra or high MSAA may bottleneck a weak GPU/RAM).\n\n" +
+                $"{langInstruction}\n" +
+                "Be realistic and honest when evaluating whether the user's hardware (GPU, RAM, CPU threads) and Monitor Refresh Rate (Hz) / Resolution can actually run what they ask for:\n" +
+                "- Roblox is lighter than AAA games, but NOT effortless: heavy experiences, Future lighting, 4K resolution, or 4x/8x MSAA can still bottleneck mid/low GPUs or integrated graphics, and Roblox physics/Luau are heavily single-thread CPU bound.\n" +
+                "- Multi-Roblox takes roughly 600 MB to 1.2 GB of RAM and noticeable CPU per open client; calculate realistic account limits from their TotalRamGb and CpuThreads instead of overpromising.\n" +
+                "- Match framerateCap realistically to their Monitor Hz (or warn if their GPU/CPU will dip below it in heavy games).\n\n" +
                 "User Hardware, Monitor & Current Graphstrap State:\n" +
                 $"- Primary Monitor: {hw.Width}x{hw.Height} @ {hw.RefreshRateHz}Hz\n" +
                 $"- System RAM: {hw.TotalRamGb:F1} GB\n" +

@@ -68,5 +68,8 @@ namespace Bloxstrap.Models.Persistable
 
         // mod preset configuration
         public bool UseDisableAppPatch { get; set; } = false;
+
+        // AI assistant preferences
+        public string AiLanguage { get; set; } = "English";
     }
 }
