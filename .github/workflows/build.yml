@@ -29,7 +29,9 @@ jobs:
         run: dotnet restore .\Bloxstrap\Bloxstrap.csproj
 
       - name: Publish single-file Graphstrap.exe
-        run: dotnet publish -p:PublishSingleFile=true -r win-x64 -c Release --self-contained false .\Bloxstrap\Bloxstrap.csproj
+        env:
+          AI_PROXY_URL: ${{ secrets.GRAPHSTRAP_AI_PROXY }}
+        run: dotnet publish -p:PublishSingleFile=true -r win-x64 -c Release --self-contained false -p:AiProxyUrl="$env:AI_PROXY_URL" .\Bloxstrap\Bloxstrap.csproj
 
       - name: Compute SHA-256
         id: hash

@@ -74,7 +74,7 @@ namespace Bloxstrap.Utility
         public static string GetCredentialSourceDescription()
         {
             if (!string.IsNullOrWhiteSpace(GetProxyUrl()))
-                return "Connected via custom AI Proxy URL";
+                return "Connected automatically (Built-in Graphstrap AI)";
             if (!string.IsNullOrWhiteSpace(GetApiKey()))
                 return "Connected via encrypted local Gemini API key";
             return "No API key or Proxy URL configured yet";
