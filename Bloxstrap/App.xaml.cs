@@ -15,12 +15,12 @@ namespace Bloxstrap
     {
         // TODO: move the rest of these to StaticContent.cs at some point
 #if QA_BUILD
-        public const string ProjectName = "Corestrap-QA";
+        public const string ProjectName = "Redstrap-QA";
 #else
-        public const string ProjectName = "Corestrap";
+        public const string ProjectName = "Redstrap";
 #endif
         public const string ProjectOwner = "Selvoxel Software";
-        public const string ProjectRepository = "selvoxel/corestrap";
+        public const string ProjectRepository = "selvoxel/redstrap";
 
         public const string RobloxPlayerAppName = "RobloxPlayerBeta";
         public const string RobloxStudioAppName = "RobloxStudioBeta";
@@ -60,6 +60,8 @@ namespace Bloxstrap
         public static readonly LazyJsonManager<DistributionState> StudioState = new(nameof(StudioState));
 
         public static readonly FastFlagManager FastFlags = new();
+
+        public static readonly GlobalSettingsManager GlobalSettings = new();
 
         public static readonly HttpClient HttpClient = new(
             new HttpClientLoggingHandler(
@@ -147,10 +149,10 @@ namespace Bloxstrap
         {
             // dont let user switch web environment if debug mode is not on
             if (Settings.Prop.WebEnvironment == WebEnvironment.Production || !Settings.Prop.DeveloperMode)
-                return "services.corestrap.app";
+                return "services.redstrap.app";
 
             string? sub = Settings.Prop.WebEnvironment.GetDescription();
-            return $"services-{sub}.corestrap.app";
+            return $"services-{sub}.redstrap.app";
         }
 
         public static bool CanSendLogs()
@@ -359,7 +361,7 @@ namespace Bloxstrap
                 
                 // v2.12.0 --- this is immensely dumb and i'm sorry
                 // the auto updater will expect the old version to already be present at the path
-                // but the old version is at Bloxstrap.exe and the new version will look for Corestrap.exe
+                // but the old version is at Bloxstrap.exe and the new version will look for Redstrap.exe
                 // so we need to trick it by coping the old version over
                 if (File.Exists(Paths.ApplicationOld) && !File.Exists(Paths.Application))
                     File.Copy(Paths.ApplicationOld, Paths.Application);
@@ -382,6 +384,7 @@ namespace Bloxstrap
                 Settings.Load();
                 State.Load();
                 FastFlags.Load();
+                GlobalSettings.Load();
 
                 if (!Locale.SupportedLocales.ContainsKey(Settings.Prop.Locale))
                 {
@@ -405,3 +408,4 @@ namespace Bloxstrap
         }
     }
 }
+

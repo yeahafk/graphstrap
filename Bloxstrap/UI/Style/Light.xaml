@@ -2,4 +2,7 @@
     <SolidColorBrush x:Key="NewTextEditorBackground" Color="White" />
     <SolidColorBrush x:Key="NewTextEditorForeground" Color="Black" />
     <SolidColorBrush x:Key="NewTextEditorLink" Color="Blue" />
+    <SolidColorBrush x:Key="StatusCardBackground" Color="#F5EEFF" />
+    <SolidColorBrush x:Key="StatusCardBorder" Color="#C084FC" />
+    <SolidColorBrush x:Key="StatusCardTitle" Color="#7E22CE" />
 </ResourceDictionary>

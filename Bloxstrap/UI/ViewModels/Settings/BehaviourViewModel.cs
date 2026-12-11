@@ -2,6 +2,19 @@
 {
     public class BehaviourViewModel : NotifyPropertyChangedViewModel
     {
+        public bool MultiInstanceLaunching
+        {
+            get => App.Settings.Prop.MultiInstanceLaunching;
+            set
+            {
+                App.Settings.Prop.MultiInstanceLaunching = value;
+                if (value)
+                    App.Settings.Prop.ConfirmLaunches = false;
+                OnPropertyChanged(nameof(MultiInstanceLaunching));
+                OnPropertyChanged(nameof(ConfirmLaunches));
+            }
+        }
+
         public bool ConfirmLaunches
         {
             get => App.Settings.Prop.ConfirmLaunches;

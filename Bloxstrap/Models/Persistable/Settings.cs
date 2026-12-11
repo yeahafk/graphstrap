@@ -25,6 +25,10 @@ namespace Bloxstrap.Models.Persistable
         public bool ShowNewsfeed { get; set; } = true;
 
         // integration configuration
+        public bool MultiInstanceLaunching { get; set; } = false;
+        public bool RobloxHighPriority { get; set; } = false;
+        public bool FakeBorderlessFullscreen { get; set; } = false;
+        public bool EnableWindowManipulation { get; set; } = false;
         public bool EnableActivityTracking { get; set; } = true;
         public bool UseDiscordRichPresence { get; set; } = true;
         public bool HideRPCButtons { get; set; } = true;

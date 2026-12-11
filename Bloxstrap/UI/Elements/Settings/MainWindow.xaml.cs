@@ -15,6 +15,7 @@ namespace Bloxstrap.UI.Elements.Settings
     public partial class MainWindow : INavigationWindow
     {
         private Models.Persistable.WindowState _state => App.State.Prop.SettingsWindow;
+        private bool _launchOnClose = false;
 
         public MainWindow(bool showAlreadyRunningWarning)
         {
@@ -79,6 +80,19 @@ namespace Bloxstrap.UI.Elements.Settings
 
         #endregion INavigationWindow methods
 
+        private void SaveAndPlayButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is UI.ViewModels.Settings.MainWindowViewModel vm && vm.SaveSettingsCommand.CanExecute(null))
+                vm.SaveSettingsCommand.Execute(null);
+
+            App.Settings.Save();
+            App.State.Save();
+            App.FastFlags.Save();
+
+            _launchOnClose = true;
+            Close();
+        }
+
         private void WpfUiWindow_Closing(object sender, CancelEventArgs e)
         {
             if (App.FastFlags.Changed || App.PendingSettingTasks.Any())
@@ -100,7 +114,7 @@ namespace Bloxstrap.UI.Elements.Settings
 
         private void WpfUiWindow_Closed(object sender, EventArgs e)
         {
-            if (App.LaunchSettings.TestModeFlag.Active)
+            if (_launchOnClose || App.LaunchSettings.TestModeFlag.Active)
                 LaunchHandler.LaunchRoblox(LaunchMode.Player);
             else
                 App.SoftTerminate();

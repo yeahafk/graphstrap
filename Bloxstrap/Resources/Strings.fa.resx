@@ -157,7 +157,7 @@
   <data name="Bootstrapper.Status.Upgrading" xml:space="preserve">
     <value>در حال به روز رسانی کردن {product}...</value>
   </data>
-  <data name="Bootstrapper.Status.UpgradingBloxstrap" xml:space="preserve">
+  <data name="Bootstrapper.Status.UpgradingRedstrap" xml:space="preserve">
     <value>در حال دریافت آخرین نسخه بلاکسترپ...</value>
   </data>
   <data name="Bootstrapper.Status.WaitingOtherInstances" xml:space="preserve">
@@ -1020,7 +1020,7 @@
   <data name="Installer.Install.CannotOverwrite" xml:space="preserve">
     <value>بلاکسترپ قبلا در این مسیر نصب شده و هنوز در این مسیر وجود دارد، اما نصب کننده نمیتواند فایل اجرایی قدیمی را بازنویسی کند.
 
-لطفا به طور دستی "Corestrap.exe" را از مسیر نصب پاک کنید و یا سیستم خود را راه‌اندازی مجدد کنید، و بعد از آن دوباره نصب کننده را اجرا کنید.</value>
+لطفا به طور دستی "Redstrap.exe" را از مسیر نصب پاک کنید و یا سیستم خود را راه‌اندازی مجدد کنید، و بعد از آن دوباره نصب کننده را اجرا کنید.</value>
   </data>
   <data name="Common.NotAvailable" xml:space="preserve">
     <value>در دسترس نیست</value>
@@ -1061,13 +1061,13 @@
   <data name="About.Supporters.OneOff" xml:space="preserve">
     <value>یکبار</value>
   </data>
-  <data name="Menu.Bloxstrap.Description" xml:space="preserve">
+  <data name="Menu.Redstrap.Description" xml:space="preserve">
     <value>پیکربندی تنظیماتی که به رفتار خود بلاکسترپ مربوط است.</value>
   </data>
-  <data name="Menu.Bloxstrap.Analytics.Title" xml:space="preserve">
+  <data name="Menu.Redstrap.Analytics.Title" xml:space="preserve">
     <value>فعال سازی ارسال تجزیه و تحلیل ها</value>
   </data>
-  <data name="Menu.Bloxstrap.Analytics.Description" xml:space="preserve">
+  <data name="Menu.Redstrap.Analytics.Description" xml:space="preserve">
     <value>این کار ناشناس است و هیچ چیز بدی نیست، قول میدهیم. برای اطلاعات بیشتر در مورد آنچه که جمع‌آوری می کنیم و چرا، به [خط مشی رازداری]({0}) ما مراجعه کنید.</value>
   </data>
   <data name="Common.Analytics" xml:space="preserve">
@@ -1119,19 +1119,19 @@
   </data>
   <data name="Common.Export" xml:space="preserve">
     <value>خروجی گرفتن</value>
-    <comment>Currently used under the "Corestrap" settings tab for the button to export diagnostic data</comment>
+    <comment>Currently used under the "Redstrap" settings tab for the button to export diagnostic data</comment>
   </data>
-  <data name="Menu.Bloxstrap.ExportData.Title" xml:space="preserve">
+  <data name="Menu.Redstrap.ExportData.Title" xml:space="preserve">
     <value>صدور کردن داده های تشخیصی</value>
   </data>
-  <data name="Menu.Bloxstrap.ExportData.Description" xml:space="preserve">
+  <data name="Menu.Redstrap.ExportData.Description" xml:space="preserve">
     <value>برای مشکلی که دارید، اطلاعات عیب یابی را جمع‌آوری کنید که به صورت آنلاین بارگزاری شود.</value>
   </data>
-  <data name="Menu.Bloxstrap.ExportData.ExportConfig" xml:space="preserve">
+  <data name="Menu.Redstrap.ExportData.ExportConfig" xml:space="preserve">
     <value>پیکربندی بلاکسترپ</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>
-  <data name="Menu.Bloxstrap.ExportData.ExportLogs" xml:space="preserve">
+  <data name="Menu.Redstrap.ExportData.ExportLogs" xml:space="preserve">
     <value>تمامی لاگ های بلاکسترپ</value>
     <comment>Label that appears next to a checkbox</comment>
   </data>
@@ -1316,7 +1316,7 @@
   <data name="CustomTheme.Errors.SetupFailed" xml:space="preserve">
     <value>راه‌اندازی بوت‌ استرپرِ دلخواه انجام نشد: {0}.
 به‌طور پیش‌فرض تنظیم می‌شود برروی {1}.</value>
-    <comment>{0} is the error reason, {1} is the theme name (e.g. Corestrap (Classic))</comment>
+    <comment>{0} is the error reason, {1} is the theme name (e.g. Redstrap (Classic))</comment>
   </data>
   <data name="Menu.Appearance.CustomThemes.NoneSelected" xml:space="preserve">
     <value>هیچ تم دلخواهی انتخاب نشده است.</value>

@@ -50,6 +50,20 @@ namespace Bloxstrap
             if (_watcherData is null)
                 throw new Exception("Watcher data is invalid");
 
+            if (App.Settings.Prop.RobloxHighPriority)
+            {
+                try
+                {
+                    using var robloxProc = Process.GetProcessById(_watcherData.ProcessId);
+                    robloxProc.PriorityClass = ProcessPriorityClass.High;
+                    App.Logger.WriteLine(LOG_IDENT, $"Set Roblox process (pid={_watcherData.ProcessId}) priority to High");
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.WriteException(LOG_IDENT, ex);
+                }
+            }
+
             if (App.Settings.Prop.EnableActivityTracking)
             {
                 ActivityWatcher = new(_watcherData.LogFile);

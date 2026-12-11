@@ -304,6 +304,9 @@ namespace Bloxstrap
                         Frontend.ShowBalloonTip(Strings.Bootstrapper_ModificationsFailed_Title, Strings.Bootstrapper_ModificationsFailed_Message, ToolTipIcon.Warning);
                 }
 
+                if (_launchMode == LaunchMode.Player && App.Settings.Prop.MultiInstanceLaunching)
+                    Bloxstrap.Utility.MultiInstanceManager.EnsureHostRunning();
+
                 StartRoblox();
             }
 
@@ -609,6 +612,9 @@ namespace Bloxstrap
             {
                 using var process = Process.Start(startInfo)!;
                 _appPid = process.Id;
+
+                if (_launchMode == LaunchMode.Player && App.Settings.Prop.MultiInstanceLaunching)
+                    Bloxstrap.Utility.MultiInstanceManager.CloseExistingRobloxSingletonHandles();
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
@@ -770,7 +776,7 @@ namespace Bloxstrap
             // i don't like this, but there isn't much better way of doing it /shrug
             if (Process.GetProcessesByName(App.ProjectName).Length > 1)
             {
-                App.Logger.WriteLine(LOG_IDENT, $"More than one Corestrap instance running, aborting update check");
+                App.Logger.WriteLine(LOG_IDENT, $"More than one Redstrap instance running, aborting update check");
                 return false;
             }
 
@@ -1565,7 +1571,7 @@ namespace Bloxstrap
 
                         Frontend.ShowConnectivityDialog(
                             Strings.Dialog_Connectivity_UnableToDownload,
-                            String.Format(Strings.Dialog_Connectivity_UnableToDownloadReason, "[https://corestrap.app/wiki/help/corestrap-cannot-download-roblox/](https://corestrap.app/wiki/help/corestrap-cannot-download-roblox/)"),
+                            String.Format(Strings.Dialog_Connectivity_UnableToDownloadReason, "[https://redstrap.app/wiki/help/redstrap-cannot-download-roblox/](https://redstrap.app/wiki/help/redstrap-cannot-download-roblox/)"),
                             MessageBoxImage.Error,
                             ex
                         );

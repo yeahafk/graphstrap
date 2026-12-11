@@ -4,12 +4,49 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 
 using Bloxstrap.Enums.FlagPresets;
+using Bloxstrap.Utility;
 
 namespace Bloxstrap.UI.ViewModels.Settings
 {
     public class FastFlagsViewModel : NotifyPropertyChangedViewModel
     {
         private Dictionary<string, object>? _preResetFlags;
+
+        private string _multifarmStatus = "";
+        public string MultifarmStatus
+        {
+            get => _multifarmStatus;
+            set
+            {
+                _multifarmStatus = value;
+                OnPropertyChanged(nameof(MultifarmStatus));
+                OnPropertyChanged(nameof(HasMultifarmStatus));
+            }
+        }
+
+        public bool HasMultifarmStatus => !string.IsNullOrEmpty(MultifarmStatus);
+
+        public ICommand OptimizeMultifarmCommand => new RelayCommand(() => ApplyMultifarmOptimization(ultra: false));
+        public ICommand OptimizeUltraMultifarmCommand => new RelayCommand(() => ApplyMultifarmOptimization(ultra: true));
+        public ICommand ResetMultifarmCommand => new RelayCommand(ResetMultifarmOptimization);
+
+        public bool MultiInstanceEnabled
+        {
+            get => App.Settings.Prop.MultiInstanceLaunching;
+            set
+            {
+                App.Settings.Prop.MultiInstanceLaunching = value;
+                if (value)
+                    App.Settings.Prop.ConfirmLaunches = false;
+                App.Settings.Save();
+                OnPropertyChanged(nameof(MultiInstanceEnabled));
+                if (value)
+                    MultiInstanceManager.EnsureHostRunning();
+                MultifarmStatus = value
+                    ? "Multi-Instance enabled & unlocked! You can now launch 2+ Roblox windows simultaneously."
+                    : "Multi-Instance disabled & saved.";
+            }
+        }
 
         public event EventHandler? RequestPageReloadEvent;
         
@@ -78,6 +115,106 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
                 RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
             }
+        }
+
+        private void ApplyMultifarmOptimization(bool ultra)
+        {
+            App.Settings.Prop.UseFastFlagManager = true;
+            App.Settings.Prop.MultiInstanceLaunching = true;
+            App.Settings.Prop.ConfirmLaunches = false;
+
+            foreach (var deniedKey in GraphicsViewModel.DeniedLegacyFlags)
+                App.FastFlags.SetValue(deniedKey, null);
+
+            var multifarmFlags = new Dictionary<string, string>
+            {
+                { "DFIntDebugFRMQualityLevelOverride", "1" },
+                { "DFFlagTextureQualityOverrideEnabled", "True" },
+                { "DFIntTextureQualityOverride", "0" },
+                { "DFIntCSGLevelOfDetailSwitchingDistance", "0" },
+                { "DFIntCSGLevelOfDetailSwitchingDistanceL12", "0" },
+                { "DFIntCSGLevelOfDetailSwitchingDistanceL23", "0" },
+                { "DFIntCSGLevelOfDetailSwitchingDistanceL34", "0" },
+                { "FIntDebugForceMSAASamples", "1" },
+                { "FFlagDebugSkyGray", "True" },
+                { "FIntFRMMinGrassDistance", "0" },
+                { "FIntFRMMaxGrassDistance", "0" },
+                { "FIntGrassMovementReducedMotionFactor", "0" }
+            };
+
+            if (ultra)
+                multifarmFlags["DFFlagDebugPauseVoxelizer"] = "True";
+            else
+                App.FastFlags.SetValue("DFFlagDebugPauseVoxelizer", null);
+
+            foreach (var kv in multifarmFlags)
+                App.FastFlags.SetValue(kv.Key, kv.Value);
+
+            if (App.GlobalSettings.Loaded)
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("int", "FramerateCap", ultra ? 15 : 30);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", 1);
+                App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", 1);
+                App.GlobalSettings.SetOrCreateUserSetting("bool", "MaxQualityEnabled", "false");
+                App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", "2");
+                App.GlobalSettings.SetReadOnly(true);
+                App.GlobalSettings.Save();
+            }
+
+            App.Settings.Save();
+            App.FastFlags.Save();
+
+            MultiInstanceManager.EnsureHostRunning();
+
+            OnPropertyChanged(nameof(UseFastFlagManager));
+            OnPropertyChanged(nameof(MultiInstanceEnabled));
+            MultifarmStatus = ultra
+                ? "Ultra Potato Multifarm (15 FPS + Multi-Instance ON) saved! Any running Roblox windows are unlocked — you can open 2+ windows."
+                : "Optimize Roblox to Multifarm (30 FPS + Multi-Instance ON) saved! Any running Roblox windows are unlocked — you can open 2+ windows.";
+        }
+
+        private void ResetMultifarmOptimization()
+        {
+            foreach (var deniedKey in GraphicsViewModel.DeniedLegacyFlags)
+                App.FastFlags.SetValue(deniedKey, null);
+
+            string[] keysToClear =
+            {
+                "DFIntDebugFRMQualityLevelOverride",
+                "DFFlagTextureQualityOverrideEnabled",
+                "DFIntTextureQualityOverride",
+                "DFIntCSGLevelOfDetailSwitchingDistance",
+                "DFIntCSGLevelOfDetailSwitchingDistanceL12",
+                "DFIntCSGLevelOfDetailSwitchingDistanceL23",
+                "DFIntCSGLevelOfDetailSwitchingDistanceL34",
+                "FIntDebugForceMSAASamples",
+                "FFlagDebugSkyGray",
+                "FIntFRMMinGrassDistance",
+                "FIntFRMMaxGrassDistance",
+                "FIntGrassMovementReducedMotionFactor",
+                "DFFlagDebugPauseVoxelizer"
+            };
+
+            foreach (var key in keysToClear)
+                App.FastFlags.SetValue(key, null);
+
+            if (App.GlobalSettings.Loaded)
+            {
+                App.GlobalSettings.SetOrCreateUserSetting("int", "FramerateCap", 60);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "SavedQualityLevel", 2);
+                App.GlobalSettings.SetOrCreateUserSetting("int", "GraphicsQualityLevel", 2);
+                App.GlobalSettings.SetOrCreateUserSetting("token", "GraphicsOptimizationMode", "1");
+                App.GlobalSettings.SetReadOnly(false);
+                App.GlobalSettings.Save();
+            }
+
+            App.Settings.Prop.MultiInstanceLaunching = false;
+            App.Settings.Save();
+            App.FastFlags.Save();
+
+            OnPropertyChanged(nameof(MultiInstanceEnabled));
+            RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
+            MultifarmStatus = "Multifarm optimization & Multi-Instance cleared and saved.";
         }
     }
 }

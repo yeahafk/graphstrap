@@ -587,7 +587,7 @@ namespace Bloxstrap
 
                 if (Utilities.CompareVersions(existingVer, "2.12.0") == VersionComparison.LessThan)
                 {
-                    // v2.12.0 --- the rename from Bloxstrap to Corestrap (oh man)
+                    // v2.12.0 --- the rename from Bloxstrap to Redstrap (oh man)
 
                     // do an effective re-install; create new shortcuts and update the reg key
                     var installer = new Installer();
@@ -624,7 +624,7 @@ namespace Bloxstrap
 
                     // TODO: translation?
                     Frontend.ShowMessageBox(
-                        $"As of November 28th 2026, Bloxstrap has been renamed to Corestrap. Read [the news]({StaticContent.WebsiteBase}/newsletter/2026-11-28-bloxstrap-is-now-corestrap) to learn more about the change.",
+                        $"As of November 28th 2026, Bloxstrap has been renamed to Redstrap. Read [the news]({StaticContent.WebsiteBase}/newsletter/2026-11-28-bloxstrap-is-now-redstrap) to learn more about the change.",
                         MessageBoxImage.Information);
                 }
 
@@ -669,7 +669,7 @@ namespace Bloxstrap
                     }
 
                     // TODO: this is obsolete now
-                    Utilities.ShellExecute($"https://github.com/{App.ProjectRepository}/wiki/Release-notes-for-Corestrap-v{releaseNoteVersion}");
+                    Utilities.ShellExecute($"https://github.com/{App.ProjectRepository}/wiki/Release-notes-for-Redstrap-v{releaseNoteVersion}");
                 }
 #pragma warning restore CS0162 // Unreachable code detected
             }
