@@ -213,6 +213,13 @@ namespace Bloxstrap.Utility
 
         public static int CloseExistingRobloxSingletonHandles()
         {
+            // Disabled: closing IPC handles inside a running RobloxPlayerBeta.exe process
+            // via DuplicateHandle(DUPLICATE_CLOSE_SOURCE) triggers Hyperion 0xc0000409 stack buffer overrun.
+            return 0;
+        }
+
+        private static int CloseExistingRobloxSingletonHandlesLegacy()
+        {
             const string LOG_IDENT = "MultiInstanceManager::CloseSingletonHandles";
             int closedCount = 0;
 
